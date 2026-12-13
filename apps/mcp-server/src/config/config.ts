@@ -16,7 +16,7 @@ export const ServerConfigSchema = z.object({
       mode: z.enum(["none", "restricted", "open"]).default("restricted"),
       allowHosts: z.array(z.string()).default([]),
     })
-    .default({}),
+    .prefault({}),
   docker: z
     .object({
       image: z.string().default("aist-sandbox:latest"),
@@ -31,7 +31,7 @@ export const ServerConfigSchema = z.object({
       matchHostUser: z.boolean().default(true),
       publishHost: z.string().default("127.0.0.1"),
     })
-    .default({}),
+    .prefault({}),
   proxy: z
     .object({
       enabled: z.boolean().default(true),
@@ -39,25 +39,25 @@ export const ServerConfigSchema = z.object({
       /** Hostname the sandbox uses to reach the proxy from inside a container. */
       containerHost: z.string().default("host.docker.internal"),
     })
-    .default({}),
+    .prefault({}),
   cache: z
     .object({
       enabled: z.boolean().default(true),
       dir: z.string().default(path.join(os.homedir(), ".cache", "ai-self-test")),
     })
-    .default({}),
+    .prefault({}),
   retryBudget: z
     .object({
       max: z.number().int().positive().default(3),
       windowSeconds: z.number().int().positive().default(60),
     })
-    .default({}),
+    .prefault({}),
   metrics: z
     .object({
       port: z.number().int().nonnegative().optional(),
       host: z.string().default("127.0.0.1"),
     })
-    .default({}),
+    .prefault({}),
 });
 
 export type ServerConfig = z.infer<typeof ServerConfigSchema>;

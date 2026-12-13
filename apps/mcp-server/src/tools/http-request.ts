@@ -11,8 +11,8 @@ export const HttpRequestInputSchema = z.object({
   sandbox_id: z.string(),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
   url: z.string().url(),
-  headers: z.record(z.string()).optional(),
-  body: z.union([z.string(), z.record(z.unknown()), z.array(z.unknown())]).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
+  body: z.union([z.string(), z.record(z.string(), z.unknown()), z.array(z.unknown())]).optional(),
   timeout_ms: z.number().int().positive().optional(),
   request_id_header: z
     .string()

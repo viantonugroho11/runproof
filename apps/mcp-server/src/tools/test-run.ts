@@ -9,7 +9,7 @@ const TestSpecSchema = z.object({
   timeout_seconds: z.number().int().positive().optional(),
   name: z.string().optional(),
   cwd: z.string().optional().describe("workspace-relative working directory"),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
   runs: z
     .number()
     .int()

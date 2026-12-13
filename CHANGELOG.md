@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Security
+
+- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, including zod GHSA-mrhx-c7xc-m3w5.
+- Upgrade zod 3 → `^4.6.7` (GHSA-mrhx-c7xc-m3w5 has no 3.x fix). MCP tool input schemas are now generated with zod's own `z.toJSONSchema` (draft-07, input side), which replaces the hand-written converter that read zod 3 internals. Object-typed config defaults use `.prefault({})`, so nested field defaults still apply.
+
 ### Changed
 
 - Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping and report diff. The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
