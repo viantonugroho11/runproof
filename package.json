@@ -26,5 +26,11 @@
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.15.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0",
+      "body-parser@>=2.0.0 <2.4.0": "^2.4.0"
+    }
   }
 }
