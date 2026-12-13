@@ -4,9 +4,13 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Added
+
+- `ai-self-test evidence <command>`: Skill-side evidence scripts built on `@ai-self-test/evidence`. The commands are `extract-ac`, `detect-ticket`, `scope`, `parse-results`, `assert`, `report`, `report-diff` and `baseline-key`. Each one reads JSON or raw output from `--in` or stdin and writes JSON to stdout. Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `skills/self-test/scripts/evidence` is a shim that calls the CLI from `PATH`, or from the checkout the skill was installed from. Step 2 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+
 ### Changed
 
-- Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping and report diff. The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+- Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping, report diff and final report composition (`buildReport`; the `report` tool now only adds the sandbox timeline). The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
 - `BrowserStepSchema` moved to `apps/mcp-server/src/schemas/browser-step.ts`, so contract schemas no longer import a tool module. `tools/browser-run.ts` still re-exports it.
 - Root `pnpm build` builds `packages/*` before `apps/*`. CI, the GitHub Action and the MCP server Dockerfile use it.
 

@@ -26,6 +26,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@ai-self-test/evidence':
+        specifier: workspace:*
+        version: link:../../packages/evidence
       '@ai-self-test/mcp-server':
         specifier: workspace:*
         version: link:../mcp-server
@@ -35,6 +38,9 @@ importers:
       yaml:
         specifier: ^2.6.0
         version: 2.9.1
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
     devDependencies:
       '@types/node':
         specifier: ^22.9.0

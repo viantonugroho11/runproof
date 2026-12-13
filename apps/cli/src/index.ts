@@ -9,6 +9,7 @@ import { CLIENTS, installConfig, serverEntry, type Client } from "./install-conf
 import { formatSummary, toJUnit, type CliReport } from "./format.js";
 import { parseFlags, parseVars, type Flags } from "./flags.js";
 import { SKILL_TARGETS, installSkill, type SkillTarget } from "./install-skill.js";
+import { EVIDENCE_USAGE, runEvidence } from "./evidence.js";
 
 const USAGE = `ai-self-test v${VERSION} — self-test toolkit CLI
 
@@ -24,6 +25,9 @@ Usage:
       Write the server into a client's config (backup first). Clients: ${CLIENTS.join(", ")}
   ai-self-test install-skill <agent> [--copy] [--source <dir>]
       Make the self-test skill discoverable (symlink by default). Agents: ${SKILL_TARGETS.join(", ")}
+  ai-self-test evidence <command> [...]      Turn collected evidence into results (the Skill's scripts)
+      Commands: extract-ac, detect-ticket, scope, parse-results, assert, report, report-diff, baseline-key
+      Run "ai-self-test evidence help" for inputs and outputs.
   ai-self-test version                       Print version
 
 Env vars: see docs/mcp-tools.md#config-env-vars
@@ -164,6 +168,26 @@ async function doctor(): Promise<number> {
   return checks.some((c) => c.required && !c.ok) ? 1 : 0;
 }
 
+async function readInput(file: string | undefined): Promise<string> {
+  if (file) return fs.readFile(file, "utf8");
+  if (process.stdin.isTTY) return "";
+  const chunks: Buffer[] = [];
+  for await (const c of process.stdin) chunks.push(c as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function evidence(flags: Flags): Promise<number> {
+  const sub = flags._[1];
+  if (!sub || sub === "help" || flags.help) {
+    process.stdout.write(EVIDENCE_USAGE);
+    return sub || flags.help ? 0 : 2;
+  }
+  const input = sub === "baseline-key" ? "" : await readInput(typeof flags.in === "string" ? flags.in : undefined);
+  const { code, out } = runEvidence(sub, flags, input);
+  (code === 2 ? process.stderr : process.stdout).write(JSON.stringify(out, null, 2) + "\n");
+  return code;
+}
+
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
   const cmd = flags._[0];
@@ -234,6 +258,9 @@ async function main() {
       process.exit(0);
       break;
     }
+    case "evidence":
+      process.exit(await evidence(flags));
+      break;
     case "version":
     case "--version":
       process.stdout.write(`${VERSION}\n`);
