@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseJUnit, parseJestLike, parsePlaywright, parseGoTest, parseTap } from "../../src/testing/parsers.js";
+import { parseJUnit, parseJestLike, parsePlaywright, parseGoTest, parseTap } from "../src/index.js";
 
 describe("junit parser", () => {
   it("parses pass / failure / error / skipped cases", () => {

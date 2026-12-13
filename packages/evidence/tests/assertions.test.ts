@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { evaluate } from "../../src/testing/assertions.js";
+import { evaluate } from "../src/index.js";
 
 describe("assertions.evaluate", () => {
   it("equals passes for deep equal", () => {

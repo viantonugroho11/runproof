@@ -18,11 +18,13 @@ FROM node:22-bookworm AS build
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/evidence/package.json packages/evidence/
 COPY apps/mcp-server/package.json apps/mcp-server/
 COPY apps/cli/package.json apps/cli/
 RUN pnpm install --frozen-lockfile
+COPY packages packages
 COPY apps apps
-RUN pnpm -r --filter './apps/*' build \
+RUN pnpm build \
  && pnpm --filter @ai-self-test/cli deploy --prod /out
 
 FROM node:22-bookworm-slim

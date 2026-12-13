@@ -48,6 +48,9 @@ importers:
 
   apps/mcp-server:
     dependencies:
+      '@ai-self-test/evidence':
+        specifier: workspace:*
+        version: link:../../packages/evidence
       '@modelcontextprotocol/sdk':
         specifier: ^1.0.4
         version: 1.30.1(zod@3.25.76)
@@ -86,6 +89,25 @@ importers:
   examples/node-service: {}
 
   examples/web-app: {}
+
+  packages/evidence:
+    dependencies:
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.9.0
+        version: 22.20.4
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vite:
+        specifier: ^6.4.3
+        version: 6.4.3(@types/node@22.20.4)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(@types/node@22.20.4)(@vitest/coverage-v8@4.1.11)(vite@6.4.3(@types/node@22.20.4)(tsx@4.23.15)(yaml@2.9.1))
 
 packages:
 

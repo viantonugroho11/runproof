@@ -72,7 +72,7 @@ runs:
         corepack enable
         pnpm --version
         pnpm install --frozen-lockfile
-        pnpm -r --filter './apps/*' build
+        pnpm build
 
     - name: Install Playwright Chromium
       if: inputs.install-browsers == 'true'

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Changed
+
+- Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping and report diff. The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+- `BrowserStepSchema` moved to `apps/mcp-server/src/schemas/browser-step.ts`, so contract schemas no longer import a tool module. `tools/browser-run.ts` still re-exports it.
+- Root `pnpm build` builds `packages/*` before `apps/*`. CI, the GitHub Action and the MCP server Dockerfile use it.
+
 ## [0.4.0] — 2026-09-29
 
 Ticket-first verification, CI fixed on `main`, safer client setup. This is the first release published as a tag. `v0.3.0` was never tagged, because its GitHub Action could not install pnpm.

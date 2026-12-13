@@ -2,23 +2,14 @@ import { z } from "zod";
 import path from "node:path";
 import { getSandbox } from "../runtime/sandbox.js";
 import { saveArtifact } from "../execution/artifact-manager.js";
-import type { Artifact } from "../testing/test-result.js";
+import type { Artifact } from "@ai-self-test/evidence";
 import { checkProductionUrl } from "../security/command-policy.js";
 import { evaluateHost } from "../security/network-policy.js";
 import { record } from "../execution/timeline.js";
 import { metrics } from "../observability/metrics.js";
+import { BrowserStepSchema } from "../schemas/browser-step.js";
 
-export const BrowserStepSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("goto"), url: z.string() }),
-  z.object({ action: z.literal("click"), selector: z.string() }),
-  z.object({ action: z.literal("fill"), selector: z.string(), value: z.string() }),
-  z.object({ action: z.literal("select"), selector: z.string(), value: z.string() }),
-  z.object({ action: z.literal("wait_for"), selector: z.string(), timeout_ms: z.number().int().positive().optional() }),
-  z.object({ action: z.literal("assert_visible"), selector: z.string() }),
-  z.object({ action: z.literal("assert_text"), selector: z.string(), value: z.string() }),
-  z.object({ action: z.literal("assert_url"), value: z.string() }),
-  z.object({ action: z.literal("screenshot"), name: z.string().optional() }),
-]);
+export { BrowserStepSchema };
 
 export const BrowserRunInputSchema = z.object({
   sandbox_id: z.string(),

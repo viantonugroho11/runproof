@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parse as parseYaml } from "yaml";
 import { ContractSchema, type Contract, type Step } from "./schema.js";
 import type { ServerConfig } from "../config/config.js";
-import type { TestType } from "../testing/test-result.js";
+import type { TestType } from "@ai-self-test/evidence";
 import type { ReportResult } from "../tools/report.js";
 import { sandboxCreate } from "../tools/sandbox-create.js";
 import { sandboxDestroy } from "../tools/sandbox-destroy.js";
@@ -19,7 +19,7 @@ import { programRun, programStop } from "../tools/program-run.js";
 import { browserRun } from "../tools/browser-run.js";
 import { logSearch } from "../tools/log-search.js";
 import { report } from "../tools/report.js";
-import { evaluate } from "../testing/assertions.js";
+import { evaluate } from "@ai-self-test/evidence";
 
 type Evidence = { kind: string; data: unknown; timestamp: string };
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { Artifact } from "../testing/test-result.js";
+import type { Artifact } from "@ai-self-test/evidence";
 import { findSandbox } from "../runtime/sandbox.js";
-import { AcItemSchema, TicketSchema, acFullyVerified, buildAcMatrix, summarizeAc } from "../testing/ac-matrix.js";
+import { AcItemSchema, TicketSchema, acFullyVerified, buildAcMatrix, summarizeAc } from "@ai-self-test/evidence";
 
 const StatusSchema = z.enum(["passed", "failed", "not_run", "blocked", "unknown"]);
 const TypeSchema = z.enum(["unit", "integration", "api", "e2e", "custom"]);
