@@ -10,3 +10,7 @@ playwright-report
 test-results
 artifacts
 .sandbox
+
+# VitePress
+docs/.vitepress/cache
+docs/.vitepress/dist

@@ -18,14 +18,18 @@
     "format:check": "prettier --check \"{apps,packages}/**/*.ts\"",
     "typecheck": "pnpm -r typecheck",
     "test:coverage": "pnpm --filter @ai-self-test/mcp-server test:coverage",
-    "test:all": "pnpm test && pnpm test:integration && pnpm test:e2e"
+    "test:all": "pnpm test && pnpm test:integration && pnpm test:e2e",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
     "eslint": "^9.15.0",
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
-    "typescript-eslint": "^8.15.0"
+    "typescript-eslint": "^8.15.0",
+    "vitepress": "^1"
   },
   "pnpm": {
     "overrides": {
