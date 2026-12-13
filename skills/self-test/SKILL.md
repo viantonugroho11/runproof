@@ -34,6 +34,18 @@ The server enforces some rules for you. Treat the signals below as information, 
 
 The MCP server never reasons about correctness — it only executes and returns evidence. All reasoning happens here.
 
+## Evidence scripts
+
+[`scripts/evidence`](scripts/README.md) turns evidence you already collected into results. Use it when an MCP tool is unavailable or when you want to recompute a verdict from saved JSON. It is deterministic, runs nothing, and opens no network or sandbox.
+
+```sh
+scripts/evidence report --in results.json    # same verdict as the report tool; exit 1 when failed
+scripts/evidence extract-ac < ticket.md       # acceptance criteria from ticket text
+scripts/evidence help                         # every command, its input and its output
+```
+
+The logic-only MCP tools (`report`, `assert`, `report_diff`, `ac_extract`, `ticket_detect`, `scope_from_changes`) compute the same results from the same library and will be deprecated in favour of these scripts ([RFC](../../docs/rfc-thin-mcp.md)).
+
 ## Phase 1 — Understand
 
 If the task references a ticket (Jira URL, a key like `MM-2527`, or "self-test this ticket"), or the branch name carries a key, follow [`playbooks/ticket.md`](playbooks/ticket.md) first. It sets the scope and the acceptance criteria the report must answer.

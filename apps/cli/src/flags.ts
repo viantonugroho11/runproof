@@ -22,7 +22,22 @@ export function parseFlags(argv: string[]): Flags {
       else if (
         next !== undefined &&
         !next.startsWith("--") &&
-        ["out", "junit", "workspace", "file", "name", "image", "source"].includes(k)
+        [
+          "out",
+          "junit",
+          "workspace",
+          "file",
+          "name",
+          "image",
+          "source",
+          "in",
+          "format",
+          "start-id",
+          "parser",
+          "type",
+          "ticket",
+          "branch",
+        ].includes(k)
       ) {
         out[k] = next;
         i++;

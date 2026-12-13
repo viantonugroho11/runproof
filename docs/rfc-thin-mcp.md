@@ -82,13 +82,13 @@ Result: **31 → 20 MCP tools** after v1.0.
 
 ## Migration steps (one PR each)
 
-1. **Extract library.** Create `packages/evidence`. Move pure modules:
+1. **Extract library.** ✅ Done (#34). Create `packages/evidence`. Move pure modules:
    `testing/assertions`, `ac-matrix`, `parsers`, `diff`, `test-result`, and the
    buried functions `extractAc`, `extractKeys`/`rankTickets`,
    `featureOf`/`matchTests`, `diffReports`/`ticketKey`. Fix the blocker:
    `contract/schema.ts` imports `BrowserStepSchema` from `tools/browser-run.ts`
    — move schemas to a `schemas/` module. Tools re-import; no behaviour change.
-2. **Scripts.** Add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
+2. **Scripts.** ✅ Done: `ai-self-test evidence <cmd>` + `skills/self-test/scripts/evidence`; `report` composition moved to `packages/evidence` (`buildReport`). Originally: add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
    built from `packages/evidence`. Unit tests reuse existing ones
    (`ac-extract`, `ac-matrix`, `report`, `scope-from-changes`, `ticket-detect`,
    `baseline-ticket`).
@@ -108,8 +108,8 @@ tests for the kept ones in step 1.
 
 ## Open questions
 
-- Script runtime: Node scripts (shared TS) vs. a single `self-test evidence
-  <cmd>` subcommand in the CLI. Proposal: single CLI binary, scripts are
-  shims, so there is one install.
+- ~~Script runtime~~ — decided in step 2: one CLI subcommand,
+  `ai-self-test evidence <cmd>`, with `skills/self-test/scripts/evidence` as the
+  shim. Table rows above that say `scripts/<x>` mean `scripts/evidence <x>`.
 - Does `project_detect` stay as a cheap executor read (it is fs-only)?
   Proposal: move, since classification is logic and the agent can read files.

@@ -25,3 +25,11 @@ export {
   type SuggestedTest,
 } from "./scope.js";
 export { ReportLikeSchema, ticketKey, diffReports, type ReportLike, type ReportDiff } from "./report-diff.js";
+export {
+  BuildReportInputSchema,
+  ReportResultSchema,
+  buildReport,
+  type ReportInput,
+  type ReportResult,
+  type FinalStatus,
+} from "./report.js";
