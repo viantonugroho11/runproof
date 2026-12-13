@@ -46,4 +46,4 @@ CI runs the same commands plus coverage thresholds, the docker runtime suite, th
 
 1. Bump `VERSION` in `apps/mcp-server/src/version.ts` and the three `package.json` files.
 2. Move "Unreleased" in `CHANGELOG.md` to the new version.
-3. Tag `vX.Y.Z` and push. The Action is consumed by tag (`uses: viantonugroho11/tools-qa@vX.Y.Z`).
+3. Tag `vX.Y.Z` and push. The Action is consumed by tag (`uses: viantonugroho11/runproof@vX.Y.Z`).
