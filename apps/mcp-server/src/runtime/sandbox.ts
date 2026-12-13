@@ -26,7 +26,7 @@ export interface SandboxSpec {
   /** Host directory holding shared package-manager caches; undefined = caching disabled. */
   cacheDir?: string;
   retryBudget?: { max: number; windowSeconds: number };
-  /** Lift the production-URL guard (AI_SELF_TEST_ALLOW_PROD=1). */
+  /** Lift the production-URL guard (RUNPROOF_ALLOW_PROD=1). */
   allowProduction?: boolean;
   /** Container ports to publish on 127.0.0.1 (docker runtime only). */
   ports?: number[];

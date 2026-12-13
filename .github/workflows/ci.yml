@@ -50,7 +50,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:coverage
       - run: pnpm test:integration
-      - run: pnpm --filter @ai-self-test/cli test
+      - run: pnpm --filter @runproof/cli test
       - uses: actions/upload-artifact@v4
         if: matrix.node == '22'
         with:
@@ -79,17 +79,17 @@ jobs:
         working-directory: apps/mcp-server
         run: npx playwright install --with-deps chromium
       - name: Build sandbox image (docker runtime tests)
-        run: docker build -t aist-sandbox:latest docker/sandbox
+        run: docker build -t runproof-sandbox:latest docker/sandbox
       - run: pnpm test:e2e
         env:
-          AI_SELF_TEST_REQUIRE_BROWSER: "1"
-          AI_SELF_TEST_REQUIRE_GO: "1"
-          AI_SELF_TEST_REQUIRE_DOCKER: "1"
-      - run: pnpm --filter @ai-self-test/mcp-server exec vitest run tests/integration/docker-runtime.test.ts
+          RUNPROOF_REQUIRE_BROWSER: "1"
+          RUNPROOF_REQUIRE_GO: "1"
+          RUNPROOF_REQUIRE_DOCKER: "1"
+      - run: pnpm --filter @runproof/mcp-server exec vitest run tests/integration/docker-runtime.test.ts
         env:
-          AI_SELF_TEST_REQUIRE_DOCKER: "1"
+          RUNPROOF_REQUIRE_DOCKER: "1"
           # Linux: containers reach the host proxy via the docker0 gateway.
-          AI_SELF_TEST_PROXY_BIND: "172.17.0.1"
+          RUNPROOF_PROXY_BIND: "172.17.0.1"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -130,7 +130,7 @@ jobs:
         env:
           GREEN: ${{ steps.green.outputs.status }}
           RED_OUTCOME: ${{ steps.red.outcome }}
-          RED_REPORT: ${{ runner.temp }}/ai-self-test/report.json
+          RED_REPORT: ${{ runner.temp }}/runproof/report.json
         run: |
           RED=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RED_REPORT, "utf8")).status')
           echo "green=$GREEN red=$RED red_outcome=$RED_OUTCOME"
@@ -143,13 +143,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f docker/mcp-server/Dockerfile -t ai-self-test-mcp:ci .
+      - run: docker build -f docker/mcp-server/Dockerfile -t runproof-mcp:ci .
       - name: Smoke — doctor and tools/list over stdio
         run: |
-          docker run --rm ai-self-test-mcp:ci doctor
+          docker run --rm runproof-mcp:ci doctor
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-            | timeout 60 docker run -i --rm ai-self-test-mcp:ci mcp | tee /tmp/out.jsonl
+            | timeout 60 docker run -i --rm runproof-mcp:ci mcp | tee /tmp/out.jsonl
           grep -q '"command_run"' /tmp/out.jsonl

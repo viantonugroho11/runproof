@@ -16,7 +16,7 @@ export function dockerAvailable(): boolean {
 }
 
 export function containerName(sb: Sandbox): string {
-  return `aist-${sb.id}`;
+  return `runproof-${sb.id}`;
 }
 
 /** Cache subdirectories mounted into the container and the env vars pointing tools at them. */
@@ -42,7 +42,7 @@ export interface DockerRunArgsOptions {
  * no-new-privileges, pids/memory/cpu limits, optional seccomp profile.
  */
 export function buildRunArgs(sb: Sandbox, opts: DockerRunArgsOptions = {}): string[] {
-  const docker = sb.spec.docker ?? { image: "aist-sandbox:latest", hostPathMap: [], matchHostUser: false };
+  const docker = sb.spec.docker ?? { image: "runproof-sandbox:latest", hostPathMap: [], matchHostUser: false };
   const limits = sb.spec.limits;
   const mode = sb.spec.network.mode;
   const hostWorkspace = toHostPath(sb.spec.workspace, docker.hostPathMap);
@@ -53,7 +53,7 @@ export function buildRunArgs(sb: Sandbox, opts: DockerRunArgsOptions = {}): stri
     "--name",
     containerName(sb),
     "--label",
-    "ai-self-test.sandbox=" + sb.id,
+    "runproof.sandbox=" + sb.id,
     "--workdir",
     "/workspace",
     "-v",
@@ -143,7 +143,7 @@ export function ensureContainer(sb: Sandbox): string {
     execFileSync("docker", args, { stdio: "pipe" });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    const image = sb.spec.docker?.image ?? "aist-sandbox:latest";
+    const image = sb.spec.docker?.image ?? "runproof-sandbox:latest";
     if (/Unable to find image|No such image|manifest unknown|pull access denied/i.test(msg)) {
       throw new Error(`docker runtime image '${image}' not found. Build it: docker build -t ${image} docker/sandbox`);
     }

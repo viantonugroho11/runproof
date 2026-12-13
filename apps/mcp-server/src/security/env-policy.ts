@@ -12,8 +12,8 @@ export interface EnvPolicyOptions {
 
 export function envPolicyFromProcess(env: NodeJS.ProcessEnv = process.env): EnvPolicyOptions {
   return {
-    scrub: env.AI_SELF_TEST_ENV_SCRUB !== "0",
-    passthrough: (env.AI_SELF_TEST_ENV_PASSTHROUGH ?? "")
+    scrub: env.RUNPROOF_ENV_SCRUB !== "0",
+    passthrough: (env.RUNPROOF_ENV_PASSTHROUGH ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
@@ -21,7 +21,7 @@ export function envPolicyFromProcess(env: NodeJS.ProcessEnv = process.env): EnvP
 }
 
 export function isSecretEnvName(name: string): boolean {
-  if (name.startsWith("AI_SELF_TEST_")) return name.includes("API_KEY");
+  if (name.startsWith("RUNPROOF_")) return name.includes("API_KEY");
   return SECRET_NAME.test(name);
 }
 

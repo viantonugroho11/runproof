@@ -78,13 +78,13 @@ class Histogram {
 }
 
 export class MetricsRegistry {
-  readonly toolCalls = new Counter("aist_tool_calls_total", "MCP tool calls by tool and outcome.");
+  readonly toolCalls = new Counter("runproof_tool_calls_total", "MCP tool calls by tool and outcome.");
   readonly toolDuration = new Histogram(
-    "aist_tool_duration_seconds",
+    "runproof_tool_duration_seconds",
     "MCP tool call duration in seconds.",
     [0.01, 0.05, 0.1, 0.5, 1, 5, 15, 60, 300],
   );
-  readonly policyDenials = new Counter("aist_policy_denials_total", "Policy denials by kind.");
+  readonly policyDenials = new Counter("runproof_policy_denials_total", "Policy denials by kind.");
   private gauges: Gauge[] = [];
 
   gauge(name: string, help: string, read: () => number): void {

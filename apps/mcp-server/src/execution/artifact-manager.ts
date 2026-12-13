@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import type { Sandbox } from "../runtime/sandbox.js";
-import type { Artifact } from "@ai-self-test/evidence";
+import type { Artifact } from "@runproof/evidence";
 
 export async function saveArtifact(
   sb: Sandbox,

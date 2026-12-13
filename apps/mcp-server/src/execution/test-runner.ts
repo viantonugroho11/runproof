@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import type { Sandbox } from "../runtime/sandbox.js";
 import { runCommand, type RunResult } from "./command-executor.js";
-import type { TestResult, TestType } from "@ai-self-test/evidence";
-import { parseResults, type ParserName } from "@ai-self-test/evidence";
+import type { TestResult, TestType } from "@runproof/evidence";
+import { parseResults, type ParserName } from "@runproof/evidence";
 import { resolveInWorkspace } from "../security/filesystem-policy.js";
 import { record } from "./timeline.js";
 import { metrics } from "../observability/metrics.js";

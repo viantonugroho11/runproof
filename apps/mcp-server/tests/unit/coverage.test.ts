@@ -5,7 +5,7 @@ import { createSandbox } from "../../src/runtime/sandbox.js";
 import { coverageReport } from "../../src/tools/coverage-report.js";
 import { mergeLimits } from "../../src/runtime/resource-limits.js";
 
-const tmp = "/tmp/ai-self-test-cov-fixtures";
+const tmp = "/tmp/runproof-cov-fixtures";
 let sb: Awaited<ReturnType<typeof createSandbox>>;
 
 beforeAll(async () => {

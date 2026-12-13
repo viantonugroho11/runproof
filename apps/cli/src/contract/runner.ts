@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { parse as parseYaml } from "yaml";
 import { ContractSchema, type Contract, type Step } from "./schema.js";
-import { buildReport, evaluate, type ReportResult, type TestType } from "@ai-self-test/evidence";
+import { buildReport, evaluate, type ReportResult, type TestType } from "@runproof/evidence";
 import type { Executor } from "./executor.js";
 
 type Evidence = { kind: string; data: unknown; timestamp: string };
@@ -99,7 +99,7 @@ export interface ContractRunOptions {
 
 /**
  * Execute a contract. Every side effect is an MCP tool call on `exec` (the server owns the
- * sandbox and its policies); judging the results happens here with @ai-self-test/evidence.
+ * sandbox and its policies); judging the results happens here with @runproof/evidence.
  */
 export async function runContract(
   contract: Contract,

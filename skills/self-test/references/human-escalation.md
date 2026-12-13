@@ -6,7 +6,7 @@ The agent runs autonomously up to bright lines. Cross one, stop and ask.
 
 Ask the human before ANY of these:
 
-1. **Production access.** Setting `AI_SELF_TEST_ALLOW_PROD=1`, adding a real production hostname to `AI_SELF_TEST_ALLOW_HOSTS`, or configuring the sandbox with prod credentials.
+1. **Production access.** Setting `RUNPROOF_ALLOW_PROD=1`, adding a real production hostname to `RUNPROOF_ALLOW_HOSTS`, or configuring the sandbox with prod credentials.
 2. **Destructive DB operations.** Any `DROP DATABASE`, `TRUNCATE`, or migration marked "destructive" — even on a test DB, if the database name is ambiguous.
 3. **Secret material.** Anything that would require pasting a token, private key, or password.
 4. **Scope expansion.** The contract needs to be widened to complete the task (see `scope-discipline.md`).

@@ -1,5 +1,5 @@
 {
-  "name": "@ai-self-test/mcp-server",
+  "name": "@runproof/mcp-server",
   "version": "0.4.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     }
   },
   "bin": {
-    "ai-self-test-mcp": "dist/server.js"
+    "runproof-mcp": "dist/server.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -33,7 +33,7 @@
     "test:coverage": "vitest run tests/unit tests/integration --coverage"
   },
   "dependencies": {
-    "@ai-self-test/evidence": "workspace:*",
+    "@runproof/evidence": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "playwright": "^1.48.2",
     "undici": "^6.29.2",

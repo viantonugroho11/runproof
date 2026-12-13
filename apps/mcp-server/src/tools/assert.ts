@@ -6,7 +6,7 @@ import { record } from "../execution/timeline.js";
 /**
  * Snapshot assertions only: they read and write `.sandbox/snapshots/` in the sandbox
  * workspace, which is executor work. Value assertions (equals, http_status, json_path, …)
- * are pure and live in `scripts/evidence assert` / @ai-self-test/evidence.
+ * are pure and live in `scripts/evidence assert` / @runproof/evidence.
  */
 export const AssertToolInputSchema = z.object({
   sandbox_id: z.string(),

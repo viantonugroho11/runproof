@@ -13,7 +13,7 @@ const PATTERNS: Array<{ name: string; re: RegExp }> = [
   { name: "password_kv", re: /(password|passwd|pwd)\s*[:=]\s*['"]?[^\s'"&]{6,}['"]?/gi },
 ];
 
-const EXTRA = process.env.AI_SELF_TEST_REDACT_PATTERNS;
+const EXTRA = process.env.RUNPROOF_REDACT_PATTERNS;
 if (EXTRA) {
   for (const spec of EXTRA.split(";")) {
     const [name, pattern] = spec.split("::");

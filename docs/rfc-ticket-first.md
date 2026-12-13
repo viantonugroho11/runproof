@@ -46,7 +46,7 @@ The missing layer is not "more browser testing" — it is **ticket → AC → sc
 - Tool: `ticket_detect`
 - Input: `{ sandbox_id?, workspace?, hints?: string[], project_keys?: string[], base_ref?: string }`
   - `hints`: raw strings the agent already has (Jira URL, chat text).
-  - `project_keys`: allowlist (e.g. `["MM"]`), falls back to `AI_SELF_TEST_TICKET_PROJECTS`.
+  - `project_keys`: allowlist (e.g. `["MM"]`), falls back to `RUNPROOF_TICKET_PROJECTS`.
 - Sources, in priority order:
   1. `hints` (Jira URL `…/browse/KEY-123`, `selectedIssue=KEY-123`, bare key)
   2. `git rev-parse --abbrev-ref HEAD` (`feat/MM-2527-rac-segmentation`)
@@ -317,6 +317,6 @@ steps:
 
 ## Open questions
 
-- AC custom field id differs per Jira project — config file (`.ai-self-test.json` `ticket.acField`) or discover via `getJiraIssueTypeMetaWithFields` each run?
+- AC custom field id differs per Jira project — config file (`.runproof.json` `ticket.acField`) or discover via `getJiraIssueTypeMetaWithFields` each run?
 - Should `not_covered` AC make the CLI exit non-zero under `--strict`? (Proposal: yes.)
 - One ticket per report, or allow a parent + subtasks roll-up?

@@ -25,5 +25,5 @@ Collect the raw inputs with executor tools. For example, run `command_run` with
 `git diff --name-status <base>...HEAD` to get the changed files, and with `git branch --show-current`
 and `git log -n 20 --format=%s%n%b` to get the ticket texts.
 
-Resolution order: `ai-self-test` on `PATH`, then `apps/cli/dist/index.js` in the checkout the skill
+Resolution order: `runproof` on `PATH`, then `apps/cli/dist/index.js` in the checkout the skill
 was installed from.

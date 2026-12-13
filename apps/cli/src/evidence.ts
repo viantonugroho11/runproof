@@ -16,12 +16,12 @@ import {
   type ParserName,
   type SourceKind,
   type TestType,
-} from "@ai-self-test/evidence";
+} from "@runproof/evidence";
 import { z } from "zod";
 import type { Flags } from "./flags.js";
 
 /**
- * `ai-self-test evidence <cmd>`: the Skill's scripts. Each command turns evidence
+ * `runproof evidence <cmd>`: the Skill's scripts. Each command turns evidence
  * (raw output or JSON the agent already collected through MCP executor tools) into
  * a result. Nothing here runs the code under test, touches the network or a sandbox.
  */
@@ -38,7 +38,7 @@ export const EVIDENCE_COMMANDS = [
 ] as const;
 export type EvidenceCommand = (typeof EVIDENCE_COMMANDS)[number];
 
-export const EVIDENCE_USAGE = `ai-self-test evidence <command> [--in <file>] [options]
+export const EVIDENCE_USAGE = `runproof evidence <command> [--in <file>] [options]
   Input is read from --in <file>, or stdin. Output is JSON on stdout.
   Exit 0 = ok, 1 = verdict failed (report, assert), 2 = bad input.
 

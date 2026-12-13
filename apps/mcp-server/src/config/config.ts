@@ -19,7 +19,7 @@ export const ServerConfigSchema = z.object({
     .prefault({}),
   docker: z
     .object({
-      image: z.string().default("aist-sandbox:latest"),
+      image: z.string().default("runproof-sandbox:latest"),
       /**
        * When the MCP server itself runs inside a container and talks to the host
        * daemon through a mounted socket, bind-mount sources must be *host* paths.
@@ -43,7 +43,7 @@ export const ServerConfigSchema = z.object({
   cache: z
     .object({
       enabled: z.boolean().default(true),
-      dir: z.string().default(path.join(os.homedir(), ".cache", "ai-self-test")),
+      dir: z.string().default(path.join(os.homedir(), ".cache", "runproof")),
     })
     .prefault({}),
   retryBudget: z
@@ -70,7 +70,7 @@ export function parsePathMap(raw: string | undefined): PathMapEntry[] | undefine
     .filter(Boolean)
     .map((pair) => {
       const idx = pair.indexOf("=");
-      if (idx <= 0) throw new Error(`invalid AI_SELF_TEST_HOST_PATH_MAP entry: ${pair} (want /container=/host)`);
+      if (idx <= 0) throw new Error(`invalid RUNPROOF_HOST_PATH_MAP entry: ${pair} (want /container=/host)`);
       return { from: pair.slice(0, idx), to: pair.slice(idx + 1) };
     });
 }
@@ -96,37 +96,37 @@ function list(v: string | undefined): string[] | undefined {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const raw = {
-    defaultRuntime: env.AI_SELF_TEST_RUNTIME,
-    defaultTimeoutSeconds: num(env.AI_SELF_TEST_TIMEOUT),
-    artifactsDir: env.AI_SELF_TEST_ARTIFACTS_DIR,
-    allowProduction: env.AI_SELF_TEST_ALLOW_PROD === "1",
+    defaultRuntime: env.RUNPROOF_RUNTIME,
+    defaultTimeoutSeconds: num(env.RUNPROOF_TIMEOUT),
+    artifactsDir: env.RUNPROOF_ARTIFACTS_DIR,
+    allowProduction: env.RUNPROOF_ALLOW_PROD === "1",
     network: {
-      mode: env.AI_SELF_TEST_NETWORK_MODE,
-      allowHosts: list(env.AI_SELF_TEST_ALLOW_HOSTS),
+      mode: env.RUNPROOF_NETWORK_MODE,
+      allowHosts: list(env.RUNPROOF_ALLOW_HOSTS),
     },
     docker: {
-      image: env.AI_SELF_TEST_DOCKER_IMAGE,
-      hostPathMap: parsePathMap(env.AI_SELF_TEST_HOST_PATH_MAP),
-      seccompProfile: env.AI_SELF_TEST_SECCOMP_PROFILE,
-      matchHostUser: bool(env.AI_SELF_TEST_DOCKER_MATCH_USER),
-      publishHost: env.AI_SELF_TEST_DOCKER_PUBLISH_HOST,
+      image: env.RUNPROOF_DOCKER_IMAGE,
+      hostPathMap: parsePathMap(env.RUNPROOF_HOST_PATH_MAP),
+      seccompProfile: env.RUNPROOF_SECCOMP_PROFILE,
+      matchHostUser: bool(env.RUNPROOF_DOCKER_MATCH_USER),
+      publishHost: env.RUNPROOF_DOCKER_PUBLISH_HOST,
     },
     proxy: {
-      enabled: bool(env.AI_SELF_TEST_EGRESS_PROXY),
-      bindHost: env.AI_SELF_TEST_PROXY_BIND,
-      containerHost: env.AI_SELF_TEST_PROXY_CONTAINER_HOST,
+      enabled: bool(env.RUNPROOF_EGRESS_PROXY),
+      bindHost: env.RUNPROOF_PROXY_BIND,
+      containerHost: env.RUNPROOF_PROXY_CONTAINER_HOST,
     },
     cache: {
-      enabled: bool(env.AI_SELF_TEST_CACHE),
-      dir: env.AI_SELF_TEST_CACHE_DIR,
+      enabled: bool(env.RUNPROOF_CACHE),
+      dir: env.RUNPROOF_CACHE_DIR,
     },
     retryBudget: {
-      max: num(env.AI_SELF_TEST_RETRY_BUDGET),
-      windowSeconds: num(env.AI_SELF_TEST_RETRY_WINDOW_SECONDS),
+      max: num(env.RUNPROOF_RETRY_BUDGET),
+      windowSeconds: num(env.RUNPROOF_RETRY_WINDOW_SECONDS),
     },
     metrics: {
-      port: num(env.AI_SELF_TEST_METRICS_PORT),
-      host: env.AI_SELF_TEST_METRICS_HOST,
+      port: num(env.RUNPROOF_METRICS_PORT),
+      host: env.RUNPROOF_METRICS_HOST,
     },
   };
   const cleaned = JSON.parse(JSON.stringify(raw));

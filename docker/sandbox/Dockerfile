@@ -1,4 +1,4 @@
-# Build: docker build -t aist-sandbox:latest docker/sandbox
+# Build: docker build -t runproof-sandbox:latest docker/sandbox
 # Image for the MCP server's docker runtime (sandbox_create runtime: "docker").
 # The container runs read-only with all capabilities dropped; HOME=/tmp (tmpfs)
 # and package-manager caches are mounted under /cache by the runtime.

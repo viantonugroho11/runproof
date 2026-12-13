@@ -11,11 +11,11 @@ import { assertSnapshot as assertAny } from "../../src/tools/assert.js";
 import { browserRun } from "../../src/tools/browser-run.js";
 import { serviceStop, serviceLogs } from "../../src/tools/service-start.js";
 import { logSearch } from "../../src/tools/log-search.js";
-import { buildReport as report } from "@ai-self-test/evidence";
+import { buildReport as report } from "@runproof/evidence";
 import { buildTools, callTool } from "../../src/tool-registry.js";
 import { tmpWorkspace, nodeSample } from "../helpers.js";
 
-const cfg = loadConfig({ ...process.env, AI_SELF_TEST_RETRY_BUDGET: "3" });
+const cfg = loadConfig({ ...process.env, RUNPROOF_RETRY_BUDGET: "3" });
 const hasCurl = (() => {
   try {
     execFileSync("curl", ["--version"], { stdio: "ignore" });
@@ -52,7 +52,7 @@ describe("egress proxy + env scrubbing (process runtime)", () => {
   });
 
   it("does not leak credential-looking host env vars into sandbox commands", async () => {
-    process.env.AIST_FAKE_API_TOKEN = "super-secret-value";
+    process.env.FAKE_SVC_API_TOKEN = "super-secret-value";
     try {
       const sb = await sandbox(await tmpWorkspace());
       const r = await commandRun({ sandbox_id: sb.sandbox_id, command: "env" });
@@ -65,7 +65,7 @@ describe("egress proxy + env scrubbing (process runtime)", () => {
       });
       expect(explicit.stdout.trim()).toBe("given");
     } finally {
-      delete process.env.AIST_FAKE_API_TOKEN;
+      delete process.env.FAKE_SVC_API_TOKEN;
     }
   });
 

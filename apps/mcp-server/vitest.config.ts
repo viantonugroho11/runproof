@@ -6,7 +6,7 @@ export default defineConfig({
   resolve: {
     // Run tests against evidence sources, so a stale dist never masks a change.
     alias: {
-      "@ai-self-test/evidence": fileURLToPath(new URL("../../packages/evidence/src/index.ts", import.meta.url)),
+      "@runproof/evidence": fileURLToPath(new URL("../../packages/evidence/src/index.ts", import.meta.url)),
     },
   },
   test: {

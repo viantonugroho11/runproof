@@ -34,7 +34,7 @@ describe("file_assert step", () => {
   });
 });
 
-describe("ai-self-test run: contract through the MCP server", () => {
+describe("runproof run: contract through the MCP server", () => {
   it("executes the v2 example end-to-end", async () => {
     // Random port: a fixed one collides with parallel or leftover runs on CI.
     const port = 5000 + Math.floor(Math.random() * 500);

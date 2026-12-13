@@ -61,6 +61,6 @@ The skill points the agent at:
 - `parser` for per-test-case evidence;
 - `http_request` → `request_id` → `log_search { request_id }` → `report.failures[].related_evidence` for failing requests;
 - `scripts/evidence report-diff` against `.sandbox/history/latest.json` to catch regressions;
-- the contract's steps, walked with the executor tools, when the repository ships a `self-test.yaml` (`ai-self-test run` does the same from a terminal).
+- the contract's steps, walked with the executor tools, when the repository ships a `self-test.yaml` (`runproof run` does the same from a terminal).
 
 Recipes: [`references/tool-cookbook.md`](../skills/self-test/references/tool-cookbook.md) (9–14).

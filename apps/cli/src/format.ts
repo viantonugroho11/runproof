@@ -20,7 +20,7 @@ export interface CliReport {
 const ICON: Record<string, string> = { passed: "✔", failed: "✘", not_run: "○", blocked: "■", unknown: "?" };
 
 export function formatSummary(r: CliReport): string {
-  const lines = ["", `ai-self-test: ${r.contract ?? "contract"} → ${r.status.toUpperCase()}`];
+  const lines = ["", `runproof: ${r.contract ?? "contract"} → ${r.status.toUpperCase()}`];
   if (r.ticket) lines.push(`  ticket ${r.ticket.key}${r.ticket.summary ? ` — ${r.ticket.summary}` : ""}`);
   for (const c of r.checks) {
     const dur = c.durationMs !== undefined ? ` (${c.durationMs}ms)` : "";
@@ -72,7 +72,7 @@ export function toJUnit(r: CliReport): string {
   });
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<testsuites name="ai-self-test" tests="${s.total}" failures="${s.failed}" errors="${(s.blocked ?? 0) + (s.unknown ?? 0)}" skipped="${s.not_run}">`,
+    `<testsuites name="runproof" tests="${s.total}" failures="${s.failed}" errors="${(s.blocked ?? 0) + (s.unknown ?? 0)}" skipped="${s.not_run}">`,
     `  <testsuite name="${esc(r.contract ?? "contract")}" tests="${s.total}" failures="${s.failed}" errors="${(s.blocked ?? 0) + (s.unknown ?? 0)}" skipped="${s.not_run}">`,
     ...cases,
     `  </testsuite>`,

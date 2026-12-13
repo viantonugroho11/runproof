@@ -3,7 +3,7 @@ import { defineConfig } from "vitepress";
 const repo = "https://github.com/viantonugroho11/tools-qa";
 
 export default defineConfig({
-  title: "ai-self-test",
+  title: "runproof",
   description: "Execution-backed verification for AI coding agents.",
   base: "/tools-qa/",
   cleanUrls: true,

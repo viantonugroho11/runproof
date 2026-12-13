@@ -1,6 +1,6 @@
-name: "ai-self-test"
+name: "runproof"
 description: "Run an AI self-test contract inside a sandbox, publish the report, JUnit and artifacts."
-author: "ai-self-test"
+author: "runproof"
 branding:
   icon: "check-circle"
   color: "green"
@@ -63,7 +63,7 @@ runs:
     # The toolkit lives in the action's own checkout, not in the caller's repository.
     # corepack resolves pnpm from the action's package.json "packageManager", so the
     # caller's own pnpm setup (or packageManager field) can never conflict with it.
-    - name: Build ai-self-test
+    - name: Build runproof
       shell: bash
       working-directory: ${{ github.action_path }}
       env:
@@ -85,20 +85,20 @@ runs:
       shell: bash
       # Inputs are passed through env, never interpolated into the script body.
       env:
-        AIST_CLI: ${{ github.action_path }}/apps/cli/dist/index.js
-        AIST_CONTRACT: ${{ inputs.contract }}
-        AIST_WORKSPACE: ${{ inputs.workspace }}
-        AIST_FAIL_ON_PARTIAL: ${{ inputs.fail-on-partial }}
-        AIST_OUT_DIR: ${{ runner.temp }}/ai-self-test
+        RUNPROOF_CLI: ${{ github.action_path }}/apps/cli/dist/index.js
+        RUNPROOF_CONTRACT: ${{ inputs.contract }}
+        RUNPROOF_WORKSPACE: ${{ inputs.workspace }}
+        RUNPROOF_FAIL_ON_PARTIAL: ${{ inputs.fail-on-partial }}
+        RUNPROOF_OUT_DIR: ${{ runner.temp }}/runproof
       run: |
         set -uo pipefail
-        mkdir -p "$AIST_OUT_DIR"
-        report="$AIST_OUT_DIR/report.json"
-        junit="$AIST_OUT_DIR/junit.xml"
-        args=(run "$AIST_CONTRACT" --out "$report" --junit "$junit")
-        if [ -n "$AIST_WORKSPACE" ]; then args+=(--workspace "$AIST_WORKSPACE"); fi
+        mkdir -p "$RUNPROOF_OUT_DIR"
+        report="$RUNPROOF_OUT_DIR/report.json"
+        junit="$RUNPROOF_OUT_DIR/junit.xml"
+        args=(run "$RUNPROOF_CONTRACT" --out "$report" --junit "$junit")
+        if [ -n "$RUNPROOF_WORKSPACE" ]; then args+=(--workspace "$RUNPROOF_WORKSPACE"); fi
 
-        node "$AIST_CLI" "${args[@]}" > /dev/null
+        node "$RUNPROOF_CLI" "${args[@]}" > /dev/null
         code=$?
 
         status=error
@@ -110,7 +110,7 @@ runs:
         echo "junit=$junit" >> "$GITHUB_OUTPUT"
 
         {
-          echo "## AI Self-Test — \`$status\`"
+          echo "## Runproof — \`$status\`"
           if [ -s "$report" ]; then
             node -e '
               const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -127,25 +127,25 @@ runs:
             echo ""
             echo "The CLI did not produce a report (exit $code). Check the step log."
           fi
-        } > "$AIST_OUT_DIR/summary.md"
-        cat "$AIST_OUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        } > "$RUNPROOF_OUT_DIR/summary.md"
+        cat "$RUNPROOF_OUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
         # Copy sandbox artifacts (screenshots, traces, audit.log, timeline.jsonl) next to the report.
         if [ -s "$report" ]; then
           adir=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).artifacts_dir??"")}catch{}' "$report")
-          if [ -n "$adir" ] && [ -d "$adir" ]; then cp -R "$adir" "$AIST_OUT_DIR/sandbox-artifacts" || true; fi
+          if [ -n "$adir" ] && [ -d "$adir" ]; then cp -R "$adir" "$RUNPROOF_OUT_DIR/sandbox-artifacts" || true; fi
         fi
 
         if [ "$status" = "failed" ] || [ "$status" = "error" ]; then exit 1; fi
-        if [ "$status" = "partially_verified" ] && [ "$AIST_FAIL_ON_PARTIAL" = "true" ]; then exit 1; fi
+        if [ "$status" = "partially_verified" ] && [ "$RUNPROOF_FAIL_ON_PARTIAL" = "true" ]; then exit 1; fi
         exit 0
 
     - name: Upload report and artifacts
       if: always() && inputs.upload-artifacts == 'true'
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ inputs.artifact-name != '' && inputs.artifact-name || format('ai-self-test-{0}', github.job) }}
-        path: ${{ runner.temp }}/ai-self-test
+        name: ${{ inputs.artifact-name != '' && inputs.artifact-name || format('runproof-{0}', github.job) }}
+        path: ${{ runner.temp }}/runproof
         if-no-files-found: ignore
 
     - name: Comment on pull request
@@ -154,13 +154,13 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
-        SUMMARY_FILE: ${{ runner.temp }}/ai-self-test/summary.md
+        SUMMARY_FILE: ${{ runner.temp }}/runproof/summary.md
       run: |
         [ -s "$SUMMARY_FILE" ] || exit 0
-        { echo "<!-- ai-self-test -->"; cat "$SUMMARY_FILE"; } > "$SUMMARY_FILE.comment"
+        { echo "<!-- runproof -->"; cat "$SUMMARY_FILE"; } > "$SUMMARY_FILE.comment"
         # Update our previous comment instead of stacking new ones.
         existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
-          --jq '.[] | select(.body | startswith("<!-- ai-self-test -->")) | .id' | tail -n1)
+          --jq '.[] | select(.body | startswith("<!-- runproof -->")) | .id' | tail -n1)
         if [ -n "$existing" ]; then
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@"$SUMMARY_FILE.comment" > /dev/null
         else

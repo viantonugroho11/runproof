@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
-# Turn collected evidence into results: ai-self-test evidence <command> [...].
+# Turn collected evidence into results: runproof evidence <command> [...].
 # MCP tools execute and return raw evidence; this script interprets it.
 # Run "scripts/evidence help" for the commands, their inputs and outputs.
 set -eu
 
-if command -v ai-self-test >/dev/null 2>&1; then
-  exec ai-self-test evidence "$@"
+if command -v runproof >/dev/null 2>&1; then
+  exec runproof evidence "$@"
 fi
 
 # Skill installed from a checkout (install-skill symlinks it): use the built CLI next to it.
@@ -15,5 +15,5 @@ if [ -f "$cli" ]; then
   exec node "$cli" evidence "$@"
 fi
 
-echo "scripts/evidence: ai-self-test CLI not found. Install it, or run 'pnpm install && pnpm build' in the ai-self-test checkout." >&2
+echo "scripts/evidence: runproof CLI not found. Install it, or run 'pnpm install && pnpm build' in the runproof checkout." >&2
 exit 127

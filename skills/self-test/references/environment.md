@@ -4,13 +4,13 @@
 
 | Variable                     | Default              | Effect                                                                                            |
 | ---------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `AI_SELF_TEST_RUNTIME`       | `process`            | `process` or `docker`. Chooses sandbox backend.                                                   |
-| `AI_SELF_TEST_TIMEOUT`       | `300`                | Default command timeout in seconds.                                                               |
-| `AI_SELF_TEST_ARTIFACTS_DIR` | `.sandbox/artifacts` | Where screenshots, traces, dumps land.                                                            |
-| `AI_SELF_TEST_NETWORK_MODE`  | `restricted`         | `none` \| `restricted` \| `open`. Governs `http_request`.                                         |
-| `AI_SELF_TEST_ALLOW_HOSTS`   | `""`                 | Comma-separated allowlist added to the default `localhost, 127.0.0.1, ::1, host.docker.internal`. |
-| `AI_SELF_TEST_ALLOW_PROD`    | unset                | Set to `1` to lift the production-URL guard. Do not do this.                                      |
-| `AI_SELF_TEST_METRICS_PORT`  | unset                | (planned) Prometheus metrics port.                                                                |
+| `RUNPROOF_RUNTIME`       | `process`            | `process` or `docker`. Chooses sandbox backend.                                                   |
+| `RUNPROOF_TIMEOUT`       | `300`                | Default command timeout in seconds.                                                               |
+| `RUNPROOF_ARTIFACTS_DIR` | `.sandbox/artifacts` | Where screenshots, traces, dumps land.                                                            |
+| `RUNPROOF_NETWORK_MODE`  | `restricted`         | `none` \| `restricted` \| `open`. Governs `http_request`.                                         |
+| `RUNPROOF_ALLOW_HOSTS`   | `""`                 | Comma-separated allowlist added to the default `localhost, 127.0.0.1, ::1, host.docker.internal`. |
+| `RUNPROOF_ALLOW_PROD`    | unset                | Set to `1` to lift the production-URL guard. Do not do this.                                      |
+| `RUNPROOF_METRICS_PORT`  | unset                | (planned) Prometheus metrics port.                                                                |
 
 ## Sandbox-level overrides
 
@@ -42,9 +42,9 @@ If a test needs a credential, use a test credential and pass it via `env`, so it
 
 Ask the user before:
 
-- Setting `AI_SELF_TEST_ALLOW_PROD=1`.
-- Adding a real domain to `AI_SELF_TEST_ALLOW_HOSTS`.
+- Setting `RUNPROOF_ALLOW_PROD=1`.
+- Adding a real domain to `RUNPROOF_ALLOW_HOSTS`.
 - Running any credential-bearing command.
-- Increasing `AI_SELF_TEST_TIMEOUT` past 15 minutes.
+- Increasing `RUNPROOF_TIMEOUT` past 15 minutes.
 
 See [human-escalation.md](human-escalation.md) for the full list of bright lines.

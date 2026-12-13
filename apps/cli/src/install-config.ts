@@ -85,9 +85,9 @@ export function serverEntry(opts: EntryOptions): ServerEntry {
     "host.docker.internal:host-gateway",
   ];
   // Cache under the shared mount so sibling sandbox containers see the same host path.
-  const env = { AI_SELF_TEST_CACHE_DIR: path.posix.join(ws, ".sandbox", "cache"), ...(opts.env ?? {}) };
+  const env = { RUNPROOF_CACHE_DIR: path.posix.join(ws, ".sandbox", "cache"), ...(opts.env ?? {}) };
   for (const [k, v] of Object.entries(env)) args.push("-e", `${k}=${v}`);
-  args.push(opts.image ?? "ai-self-test-mcp:latest");
+  args.push(opts.image ?? "runproof-mcp:latest");
   return { command: "docker", args };
 }
 
@@ -125,7 +125,7 @@ export async function installConfig(
       throw new Error(`refusing to overwrite ${target.file}: it is not valid JSON (fix or move it first)`);
     }
   }
-  const merged = mergeConfig(existing, target, opts.name ?? "ai-self-test", entry);
+  const merged = mergeConfig(existing, target, opts.name ?? "runproof", entry);
   const content = JSON.stringify(merged, null, 2) + "\n";
   const changed = content !== raw;
   if (opts.dryRun || !changed) return { file: target.file, content, changed };

@@ -1,5 +1,5 @@
 {
-  "name": "@ai-self-test/example-web-app",
+  "name": "@runproof/example-web-app",
   "version": "0.1.0",
   "private": true,
   "type": "module",

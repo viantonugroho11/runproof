@@ -2,7 +2,7 @@
 # Every step says which acceptance criteria it verifies (`covers`); the report
 # returns an AC matrix and caps the status at partially_verified while any AC
 # is not covered, manual, or not run.
-#   ai-self-test run self-test.yaml
+#   runproof run self-test.yaml
 version: 3
 name: ORD-12 amount validation
 workspace: .

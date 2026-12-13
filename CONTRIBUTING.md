@@ -10,7 +10,7 @@ node apps/cli/dist/index.js doctor
 
 Optional prerequisites:
 
-- Docker, plus `docker build -t aist-sandbox:latest docker/sandbox`, for the docker runtime tests.
+- Docker, plus `docker build -t runproof-sandbox:latest docker/sandbox`, for the docker runtime tests.
 - `npx playwright install chromium` for browser e2e.
 - Go 1.23+ for the Go sample.
 
@@ -24,7 +24,7 @@ pnpm test && pnpm test:integration && pnpm test:e2e
 CI runs the same commands plus coverage thresholds, the docker runtime suite, the GitHub Action self-test, and the MCP image smoke test.
 
 - Tests that depend on Docker, Go or a browser skip locally when the tool is missing.
-- In CI they fail instead, via `AI_SELF_TEST_REQUIRE_DOCKER|GO|BROWSER=1`.
+- In CI they fail instead, via `RUNPROOF_REQUIRE_DOCKER|GO|BROWSER=1`.
 
 ## Conventions
 

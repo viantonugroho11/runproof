@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { loadConfig } from "../../src/config/config.js";
 import { buildTools, callTool } from "../../src/tool-registry.js";
 
-// The server only executes. Logic that interprets evidence lives in @ai-self-test/evidence
+// The server only executes. Logic that interprets evidence lives in @runproof/evidence
 // and the Skill's scripts/evidence (docs/rfc-thin-mcp.md).
 const REMOVED = [
   "file_assert",

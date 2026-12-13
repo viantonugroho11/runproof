@@ -1,5 +1,5 @@
 {
-  "_comment": "ai-self-test hardened seccomp profile. Allow-by-default with an explicit deny list of syscalls tests never need (mount/namespace/kernel-module/ptrace/keyring/mknod). Opt in with AI_SELF_TEST_SECCOMP_PROFILE=<abs path to this file>. Note: a custom profile REPLACES Docker's default profile; combined with --cap-drop ALL and no-new-privileges this is stricter for the listed syscalls, but review before relying on it for hostile code.",
+  "_comment": "runproof hardened seccomp profile. Allow-by-default with an explicit deny list of syscalls tests never need (mount/namespace/kernel-module/ptrace/keyring/mknod). Opt in with RUNPROOF_SECCOMP_PROFILE=<abs path to this file>. Note: a custom profile REPLACES Docker's default profile; combined with --cap-drop ALL and no-new-privileges this is stricter for the listed syscalls, but review before relying on it for hostile code.",
   "defaultAction": "SCMP_ACT_ALLOW",
   "defaultErrnoRet": 1,
   "archMap": [

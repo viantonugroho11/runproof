@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { adfToLines, extractAc, storageToLines } from "../src/index.js";
 
-// Same shape as `ai-self-test evidence extract-ac`.
+// Same shape as `runproof evidence extract-ac`.
 function acExtract(i: { text: string; format?: "markdown" | "storage" | "adf"; start_id?: number }) {
   const text = i.format === "storage" ? storageToLines(i.text) : i.format === "adf" ? adfToLines(i.text) : i.text;
   const { items, unparsed } = extractAc(text, i.start_id ?? 1);

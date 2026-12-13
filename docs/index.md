@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: ai-self-test
+  name: runproof
   text: Execution-backed verification for AI coding agents
   tagline: The agent does not just claim its change works. It runs the code, tests, services and browser in a policy-enforced sandbox, and reports only what the evidence supports.
   actions:

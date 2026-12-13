@@ -13,7 +13,7 @@ import { VERSION } from "./version.js";
 const cfg = loadConfig();
 const tools = buildTools(cfg);
 
-const server = new Server({ name: "ai-self-test", version: VERSION }, { capabilities: { tools: {} } });
+const server = new Server({ name: "runproof", version: VERSION }, { capabilities: { tools: {} } });
 
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   const list: Tool[] = tools.map((t) => ({
@@ -48,7 +48,7 @@ async function main() {
     const m = await startMetricsServer(cfg.metrics.port, cfg.metrics.host);
     const addr = m.address();
     process.stderr.write(
-      `[ai-self-test] metrics on http://${cfg.metrics.host}:${typeof addr === "object" && addr ? addr.port : cfg.metrics.port}/metrics\n`,
+      `[runproof] metrics on http://${cfg.metrics.host}:${typeof addr === "object" && addr ? addr.port : cfg.metrics.port}/metrics\n`,
     );
   }
   const transport = new StdioServerTransport();
@@ -58,10 +58,10 @@ async function main() {
   process.on("SIGTERM", () => void shutdown(143));
   // Let in-flight responses flush before exiting when the client closes stdin.
   process.stdin.on("end", () => setTimeout(() => void shutdown(0), 250));
-  process.stderr.write(`[ai-self-test] MCP server v${VERSION} ready on stdio (${tools.length} tools)\n`);
+  process.stderr.write(`[runproof] MCP server v${VERSION} ready on stdio (${tools.length} tools)\n`);
 }
 
 main().catch((err) => {
-  process.stderr.write(`[ai-self-test] fatal: ${err}\n`);
+  process.stderr.write(`[runproof] fatal: ${err}\n`);
   process.exit(1);
 });

@@ -12,7 +12,7 @@ function fakeSandbox(over: Partial<Sandbox["spec"]> = {}): Sandbox {
       network: { mode: "restricted", allowHosts: [] },
       limits: mergeLimits({ memoryMb: 1024, cpuCores: 1, maxProcesses: 32 }),
       artifactsDir: "/workspace/proj/.sandbox/artifacts/sb_test",
-      docker: { image: "aist-sandbox:latest", hostPathMap: [], matchHostUser: false },
+      docker: { image: "runproof-sandbox:latest", hostPathMap: [], matchHostUser: false },
       ...over,
     },
     createdAt: 0,
@@ -36,7 +36,7 @@ describe("docker run args", () => {
     expect(flagValue(a, "--memory")).toEqual(["1024m"]);
     expect(flagValue(a, "--cpus")).toEqual(["1"]);
     expect(flagValue(a, "--pids-limit")).toEqual(["32"]);
-    expect(a.slice(-3)).toEqual(["aist-sandbox:latest", "sleep", "infinity"]);
+    expect(a.slice(-3)).toEqual(["runproof-sandbox:latest", "sleep", "infinity"]);
   });
 
   it("rewrites the bind-mount source through the host path map (MCP server in a container)", () => {
@@ -58,7 +58,7 @@ describe("docker run args", () => {
     const a = buildRunArgs(
       fakeSandbox({
         ports: [4210],
-        cacheDir: "/home/me/.cache/ai-self-test",
+        cacheDir: "/home/me/.cache/runproof",
         docker: { image: "img", hostPathMap: [], matchHostUser: true, seccompProfile: "/p/seccomp.json" },
       }),
       { user: "1000:1000" },
@@ -67,7 +67,7 @@ describe("docker run args", () => {
     expect(flagValue(a, "--user")).toEqual(["1000:1000"]);
     expect(flagValue(a, "--security-opt")).toContain("seccomp=/p/seccomp.json");
     const mounts = flagValue(a, "-v");
-    for (const m of CACHE_MOUNTS) expect(mounts).toContain(`/home/me/.cache/ai-self-test/${m.dir}:${m.target}`);
+    for (const m of CACHE_MOUNTS) expect(mounts).toContain(`/home/me/.cache/runproof/${m.dir}:${m.target}`);
   });
 
   it("maps cwd into the container and refuses escapes", () => {

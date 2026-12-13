@@ -163,7 +163,7 @@ scripts/evidence report-diff --base .sandbox/history/latest.json --head report.j
 
 ## Recipe 14 — Run a whole contract
 
-Walk the contract's steps with the executor tools, then `scripts/evidence report`. On CI or for a human: `ai-self-test run self-test.yaml`.
+Walk the contract's steps with the executor tools, then `scripts/evidence report`. On CI or for a human: `runproof run self-test.yaml`.
 
 ## What not to do
 
