@@ -4,7 +4,7 @@ version: 2
 name: orders-api-v2
 workspace: ../node-service
 
-# Override with `--var port=<n>` (CLI) or `contract_run { vars: { port } }`.
+# Override with `--var port=<n>`.
 vars:
   port: 4211
 

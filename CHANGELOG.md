@@ -4,16 +4,26 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Removed (breaking)
+
+- The MCP server only executes now. Ten logic-only tools are removed: `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run`. `assert` keeps only `snapshot_matches` / `snapshot_update`; value kinds moved to `scripts/evidence assert`. The server has 21 tools. Replacements: [docs/mcp-tools.md#removed-tools](docs/mcp-tools.md#removed-tools). Steps 5–6 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md), done ahead of 1.0.
+- `AI_SELF_TEST_LEGACY_TOOLS` (added in this release cycle) is gone with the tools it hid.
+- `ai-self-test detect` (it printed `project_detect`). Use `test_discover`, or read the manifests.
+- `@ai-self-test/mcp-server` no longer exports `report`, `runContract*`, `ContractSchema`, `fileAssert`, `assertTool` and the other removed tools. It exports `assertSnapshot`.
+
+### Changed (CLI)
+
+- `ai-self-test run` starts the MCP server as a child process and executes every contract step through MCP tool calls; verdicts come from `@ai-self-test/evidence`. Contracts therefore get exactly the server's policies and schema validation. The contract schema and runner moved to `apps/cli/src/contract/`.
+- The CLI imports nothing from the server except its config loader, now a public subpath export: `@ai-self-test/mcp-server/config`.
+- Contract `env` values may be numbers (e.g. `${vars.port}`); the runner turns them into strings before calling a tool.
+- The contract `file_assert` step is checked by the CLI, confined to the workspace with symlinks resolved.
+- `BrowserStepSchema` moved to `@ai-self-test/evidence`, shared by `browser_run` and the contract schema.
+
 ### Changed (Skill)
 
 - The self-test Skill no longer calls the deprecated tools. `SKILL.md`, the 9 workflows, the playbooks, references and checklists now split the work in two. MCP executor tools run things. `scripts/evidence` interprets the results: assert, report, report-diff, extract-ac, detect-ticket and scope. Step 4 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
 - Workflows gain a `script:` step type (`script: evidence <command>`, with `args` sent as JSON on stdin) beside `tool:`.
-- `ai-self-test evidence report-diff --base <file> --head <file>` reads saved reports directly, including the `{ report, ... }` files written by `baseline_save`.
-
-### Deprecated
-
-- Eleven logic-only MCP tools are deprecated and will be removed in 1.0.0: `assert` (value kinds; `snapshot_*` stay), `file_assert`, `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `semantic_evaluate` and `contract_run`. They keep working unchanged. Their descriptions start with `[DEPRECATED …]`, and object results carry `deprecated: { since, removed_in, replacement }`. Replacements are listed in [docs/mcp-tools.md](docs/mcp-tools.md#deprecated-tools). Step 3 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
-- New env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1`). Set it to `0` to hide those tools now (20 tools remain).
+- `ai-self-test evidence report-diff --base <file> --head <file>` reads saved reports directly, including the `{ report, ... }` files written by the old `baseline_save` tool.
 
 ### Added
 
@@ -27,7 +37,6 @@ All notable changes to this project are documented here. Format loosely follows 
 ### Changed
 
 - Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping, report diff and final report composition (`buildReport`; the `report` tool now only adds the sandbox timeline). The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
-- `BrowserStepSchema` moved to `apps/mcp-server/src/schemas/browser-step.ts`, so contract schemas no longer import a tool module. `tools/browser-run.ts` still re-exports it.
 - Root `pnpm build` builds `packages/*` before `apps/*`. CI, the GitHub Action and the MCP server Dockerfile use it.
 
 ## [0.4.0] — 2026-09-29

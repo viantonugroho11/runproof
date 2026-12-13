@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import path from "node:path";
-import { ContractSchema } from "../../src/contract/schema.js";
-import { interpolate, loadContract } from "../../src/contract/runner.js";
-import { repoRoot } from "../helpers.js";
+import { ContractSchema } from "../src/contract/schema.js";
+import { interpolate, loadContract } from "../src/contract/runner.js";
+import { repoRoot } from "./helpers.js";
 
 describe("contract schema", () => {
   it("accepts the shipped v1 and v2 examples", async () => {

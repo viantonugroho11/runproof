@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { report } from "../../src/tools/report.js";
+import { buildReport as report } from "../src/index.js";
 
 describe("report aggregation", () => {
   it("reports passed when all pass", () => {

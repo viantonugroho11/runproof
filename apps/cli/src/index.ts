@@ -4,7 +4,10 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { loadConfig, projectDetect, runContractFile, VERSION } from "@ai-self-test/mcp-server";
+import { runContractFile } from "./contract/runner.js";
+import { mcpExecutor } from "./contract/executor.js";
+import { VERSION } from "./version.js";
+import { loadConfig } from "@ai-self-test/mcp-server/config";
 import { CLIENTS, installConfig, serverEntry, type Client } from "./install-config.js";
 import { formatSummary, toJUnit, type CliReport } from "./format.js";
 import { parseFlags, parseVars, type Flags } from "./flags.js";
@@ -17,7 +20,6 @@ Usage:
   ai-self-test run <contract.yaml> [--out report.json] [--junit junit.xml] [--workspace <dir>] [--var k=v]... [--quiet]
       Execute a self-test contract (v1 or v2). JSON report on stdout, human summary on stderr.
       Exit 0 = passed | partially_verified (unless --strict), 1 = failed, 2 = usage/contract error.
-  ai-self-test detect [<workspace>]          Run project_detect and print the JSON
   ai-self-test doctor                        Check host prerequisites (node, docker, image, playwright, go)
   ai-self-test mcp                           Start the MCP server on stdio (same as ai-self-test-mcp)
   ai-self-test mcp-config [--docker]         Print a client config snippet
@@ -50,10 +52,15 @@ function serverJsPath(): string {
 async function run(flags: Flags): Promise<number> {
   const file = flags._[1];
   if (!file) usage();
-  const cfg = loadConfig();
   let rep: CliReport;
+  // The contract runs through the MCP server (a child process): it executes, the CLI judges.
+  const exec = await mcpExecutor(serverJsPath()).catch((err: unknown) => {
+    process.stderr.write(`ai-self-test: cannot start the MCP server: ${err instanceof Error ? err.message : err}\n`);
+    return undefined;
+  });
+  if (!exec) return 2;
   try {
-    rep = (await runContractFile(file, cfg, {
+    rep = (await runContractFile(file, exec, {
       workspace: typeof flags.workspace === "string" ? path.resolve(flags.workspace) : undefined,
       vars: parseVars(flags.var as string[] | undefined),
       onStep: flags.quiet
@@ -64,6 +71,8 @@ async function run(flags: Flags): Promise<number> {
   } catch (err) {
     process.stderr.write(`ai-self-test: ${err instanceof Error ? err.message : err}\n`);
     return 2;
+  } finally {
+    await exec.close().catch(() => undefined);
   }
   const json = JSON.stringify(rep, null, 2) + "\n";
   process.stdout.write(json);
@@ -86,6 +95,7 @@ function probe(cmd: string, args: string[]): string | undefined {
 }
 
 async function doctor(): Promise<number> {
+  // The server's own config loader (public subpath export), so doctor reports what the server will use.
   const cfg = loadConfig();
   const checks: Array<{ name: string; ok: boolean; detail: string; required: boolean }> = [];
   const major = Number(process.versions.node.split(".")[0]);
@@ -201,12 +211,6 @@ async function main() {
     case "run":
       process.exit(await run(flags));
       break;
-    case "detect": {
-      const ws = path.resolve(flags._[1] ?? process.cwd());
-      process.stdout.write(JSON.stringify(await projectDetect({ workspace: ws }), null, 2) + "\n");
-      process.exit(0);
-      break;
-    }
     case "doctor":
       process.exit(await doctor());
       break;

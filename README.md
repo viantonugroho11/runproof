@@ -26,10 +26,10 @@ The agent does not just claim its change works. It proves it: it runs the code, 
 
 ## Why
 
-Coding agents are good at writing code and at *saying* it works. The gap between those two is where regressions ship. ai-self-test closes it in three ways:
+Coding agents are good at writing code and at _saying_ it works. The gap between those two is where regressions ship. ai-self-test closes it in three ways:
 
 - **Evidence over assertion.** A check counts as passed only when a tool actually executed it and returned a passing result. Anything else is reported as `not_run`, `blocked`, `unknown` or flaky, never rounded up to a pass.
-- **Separation of concerns.** A Markdown **Skill** tells the agent *what* to verify and *how to reason* about failures. An **MCP server** executes and returns structured evidence. The server never decides correctness.
+- **Separation of concerns.** A Markdown **Skill** tells the agent _what_ to verify and _how to reason_ about failures. An **MCP server** executes and returns structured evidence. The server never decides correctness.
 - **Safe by default.** Generated code and tests are treated as untrusted:
   - workspace confinement, command policy and credential scrubbing;
   - an allowlist-enforcing egress proxy and a production-URL guard;
@@ -37,38 +37,40 @@ Coding agents are good at writing code and at *saying* it works. The gap between
 
 ## Features
 
-| | |
-| --- | --- |
-| **31 MCP tools** | Sandboxes, processes, services, tests, HTTP, browser (Playwright), SQLite, Kafka, assertions, snapshots, coverage, timelines, baselines, contracts, and ticket context. |
-| **Ticket-first verification** | Detect the ticket, extract acceptance criteria, scope the run from the diff, and get an **acceptance-criteria matrix** in the final report. |
-| **Honest reporting** | Per-case results (JUnit, Vitest/Jest, Playwright, `go test -json`, TAP), flake detection, a retry budget, declared-but-unrun levels, and failures linked to the log lines that share their `x-request-id`. |
-| **Two runtimes** | `process` for a fast inner loop. `docker` for isolation: read-only rootfs, no capabilities, resource limits, optional seccomp profile. |
-| **Runs anywhere** | Stdio MCP server, CLI, composite GitHub Action, and a Docker image for agents that themselves run in containers. |
-| **Agent-agnostic** | One-command setup for Claude Code, Claude Desktop, Cursor, Windsurf, VS Code and Codex. |
+|                                  |                                                                                                                                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **21 MCP tools, execution only** | Sandboxes, processes, services, tests, HTTP, browser (Playwright), SQLite, Kafka, snapshots, coverage, logs and timelines. The server runs things and returns evidence; it never judges.                   |
+| **Evidence scripts**             | `scripts/evidence` (the Skill) and `ai-self-test evidence` turn evidence into verdicts: assertions, the report, the AC matrix, regressions, ticket detection and scope. Deterministic and offline.         |
+| **Ticket-first verification**    | Detect the ticket, extract acceptance criteria, scope the run from the diff, and get an **acceptance-criteria matrix** in the final report.                                                                |
+| **Honest reporting**             | Per-case results (JUnit, Vitest/Jest, Playwright, `go test -json`, TAP), flake detection, a retry budget, declared-but-unrun levels, and failures linked to the log lines that share their `x-request-id`. |
+| **Two runtimes**                 | `process` for a fast inner loop. `docker` for isolation: read-only rootfs, no capabilities, resource limits, optional seccomp profile.                                                                     |
+| **Runs anywhere**                | Stdio MCP server, CLI, composite GitHub Action, and a Docker image for agents that themselves run in containers.                                                                                           |
+| **Agent-agnostic**               | One-command setup for Claude Code, Claude Desktop, Cursor, Windsurf, VS Code and Codex.                                                                                                                    |
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A[AI agent] -->|reads| S[Skill<br/><i>what to verify</i>]
-    A -->|calls| M[MCP server<br/><i>how to execute</i>]
+    A -->|calls| M[MCP server<br/><i>executes</i>]
     M --> X[Sandbox<br/>process · docker]
     X --> E[Evidence<br/>results · logs · timeline · artifacts]
-    E --> R[Report<br/>status · AC matrix · regressions]
+    E --> P[scripts/evidence<br/><i>interprets</i>]
+    P --> R[Report<br/>status · AC matrix · regressions]
     R --> A
 ```
 
 A typical run looks like this:
 
-1. **Understand.** `project_detect` and `test_discover`, plus `ticket_detect` and `ac_extract` when the work is tied to a ticket.
-2. **Scope.** `scope_from_changes` maps the diff to the relevant tests and commands.
+1. **Understand.** Read the manifests and run `test_discover`. For a ticket: `scripts/evidence detect-ticket` and `extract-ac`.
+2. **Scope.** `git diff` (via `command_run`) and `test_discover` into `scripts/evidence scope`.
 3. **Execute.** Inside a sandbox, the agent runs:
    - `test_run` / `test_run_batch` for the test suites;
    - `program_run` and `service_start` for the app and its dependencies;
-   - `http_request` + `assert` for API checks;
+   - `http_request`, judged with `scripts/evidence assert`;
    - `browser_run` for UI journeys.
 4. **Investigate.** `log_search` by request id, `timeline_get`, `coverage_report`. The agent fixes the root cause, not the symptom.
-5. **Report.** `report` returns the final status, per-case results, the AC matrix and related evidence. `report_diff` compares the run against the last saved baseline.
+5. **Report.** `scripts/evidence report` returns the final status, per-case results, the AC matrix and related evidence. `scripts/evidence report-diff` compares the run with a saved one.
 
 ## Quick start
 
@@ -91,7 +93,7 @@ node apps/cli/dist/index.js install-skill  cursor    # cursor | claude | codex |
 node apps/cli/dist/index.js doctor                   # verifies node, docker, sandbox image, chromium, go
 ```
 
-Restart the client and the `ai-self-test` server appears with its tools. In the agent, ask it to *"self-test this change"* or invoke `/self-test`.
+Restart the client and the `ai-self-test` server appears with its tools. In the agent, ask it to _"self-test this change"_ or invoke `/self-test`.
 
 <details>
 <summary>Manual MCP configuration</summary>
@@ -123,7 +125,7 @@ docker build -t aist-sandbox:latest docker/sandbox           # runtime: "docker"
 
 ## Contracts
 
-A contract is a versioned YAML file listing what to run and what must hold. It runs the same way from the CLI, from CI, or from the agent via `contract_run`.
+A contract is a versioned YAML file listing what to run and what must hold. `ai-self-test run` executes it from a terminal or CI: the CLI drives the MCP server over stdio and judges the results with the evidence library. An agent walks the same steps with the MCP tools.
 
 ```yaml
 version: 3
@@ -153,11 +155,11 @@ node apps/cli/dist/index.js run examples/contracts/ticket-v3.yaml --junit junit.
 
 The CLI writes the JSON report to stdout and a human summary to stderr. Exit codes:
 
-| Code | Meaning |
-| --- | --- |
-| `0` | `passed` or `partially_verified` (add `--strict` to fail on partial) |
-| `1` | `failed` |
-| `2` | invalid contract |
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| `0`  | `passed` or `partially_verified` (add `--strict` to fail on partial) |
+| `1`  | `failed`                                                             |
+| `2`  | invalid contract                                                     |
 
 What each contract version adds:
 
@@ -200,40 +202,41 @@ The toolkit builds from the Action's own checkout. Inputs are passed through the
 
 ## MCP tools
 
-| Area | Tools |
-| --- | --- |
-| Discovery & scope | `project_detect` · `test_discover` · `scope_from_changes` |
-| Ticket context | `ticket_detect` · `ac_extract` |
-| Sandbox | `sandbox_create` · `sandbox_destroy` · `command_run` |
-| Processes & dependencies | `program_run` · `program_stop` · `service_start` · `service_stop` · `service_logs` |
-| Tests | `test_run` · `test_run_batch` · `coverage_report` · `contract_run` |
-| Probes | `http_request` · `browser_run` · `browser_install` · `db_query` · `kafka_produce` · `kafka_consume` |
-| Assertions | `assert` (incl. snapshots) · `file_assert` · `semantic_evaluate` |
-| Evidence & reporting | `log_search` · `timeline_get` · `report` · `baseline_save` · `report_diff` |
+| Area                     | Tools                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Discovery                | `test_discover`                                                                                     |
+| Sandbox                  | `sandbox_create` · `sandbox_destroy` · `command_run`                                                |
+| Processes & dependencies | `program_run` · `program_stop` · `service_start` · `service_stop` · `service_logs`                  |
+| Tests                    | `test_run` · `test_run_batch` · `coverage_report`                                                   |
+| Probes                   | `http_request` · `browser_run` · `browser_install` · `db_query` · `kafka_produce` · `kafka_consume` |
+| Snapshots                | `assert` (`snapshot_matches` / `snapshot_update`)                                                   |
+| Evidence                 | `log_search` · `timeline_get`                                                                       |
+
+Judging the evidence is not a tool: see [`skills/self-test/scripts/README.md`](skills/self-test/scripts/README.md).
 
 Every tool has a Zod-validated input schema, and its field descriptions are exposed through `tools/list`. Full reference: [`docs/mcp-tools.md`](docs/mcp-tools.md).
 
 Status vocabulary, preserved end to end:
 
-| Status | Meaning |
-| --- | --- |
-| `passed` | Executed and passed. |
-| `failed` | Executed and failed. |
+| Status    | Meaning                                                           |
+| --------- | ----------------------------------------------------------------- |
+| `passed`  | Executed and passed.                                              |
+| `failed`  | Executed and failed.                                              |
 | `not_run` | Should have run, but did not (missing tool, dependency, or step). |
-| `blocked` | Refused by policy, timed out, or stopped by the retry budget. |
-| `unknown` | Ambiguous evidence. |
+| `blocked` | Refused by policy, timed out, or stopped by the retry budget.     |
+| `unknown` | Ambiguous evidence.                                               |
 
 ## Security model
 
-| Layer | What it enforces |
-| --- | --- |
-| Command policy | Denies destructive or escalating commands (`rm -rf /`, `sudo`, `curl … \| sh`, secret paths). |
-| Workspace confinement | File tools, `cwd`, snapshots and baselines cannot leave the sandbox workspace. |
-| Environment scrubbing | Credential-like host variables (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, …) are not inherited. |
+| Layer                         | What it enforces                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Command policy                | Denies destructive or escalating commands (`rm -rf /`, `sudo`, `curl … \| sh`, secret paths).                            |
+| Workspace confinement         | File tools, `cwd`, snapshots and baselines cannot leave the sandbox workspace.                                           |
+| Environment scrubbing         | Credential-like host variables (`*TOKEN*`, `*SECRET*`, `*PASSWORD*`, …) are not inherited.                               |
 | Network policy + egress proxy | `restricted` by default. The allowlist is enforced for `http_request`, `browser_run`, and everything the sandbox spawns. |
-| Production guard | Hosts matching `prod`, `production` or `prd` are refused unless explicitly allowed. |
-| Evidence hygiene | Secret redaction on outputs; every tool call is audited with a hashed input. |
-| Docker runtime | Read-only rootfs, `--cap-drop ALL`, `no-new-privileges`, resource limits, optional seccomp. |
+| Production guard              | Hosts matching `prod`, `production` or `prd` are refused unless explicitly allowed.                                      |
+| Evidence hygiene              | Secret redaction on outputs; every tool call is audited with a hashed input.                                             |
+| Docker runtime                | Read-only rootfs, `--cap-drop ALL`, `no-new-privileges`, resource limits, optional seccomp.                              |
 
 The process runtime is not a VM. For untrusted code, use `runtime: "docker"` with `network: "none"`. See the full threat model in [`docs/security.md`](docs/security.md), and report vulnerabilities privately via [`SECURITY.md`](SECURITY.md).
 
@@ -241,14 +244,14 @@ The process runtime is not a VM. For untrusted code, use `runtime: "docker"` wit
 
 All settings are optional environment variables. The most common:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AI_SELF_TEST_RUNTIME` | `process` | Default sandbox runtime (`process` \| `docker`). |
-| `AI_SELF_TEST_NETWORK_MODE` | `restricted` | `none` \| `restricted` \| `open`. |
-| `AI_SELF_TEST_ALLOW_HOSTS` | — | Allowlist: hosts, `*.domain`, presets `@package-registries`, `@github`, `@playwright`. |
-| `AI_SELF_TEST_TIMEOUT` | `300` | Default command timeout, in seconds. |
-| `AI_SELF_TEST_ENV_PASSTHROUGH` | — | Credential-like variables to keep anyway. |
-| `AI_SELF_TEST_METRICS_PORT` | — | Expose Prometheus metrics on `127.0.0.1:<port>/metrics`. |
+| Variable                       | Default      | Purpose                                                                                |
+| ------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
+| `AI_SELF_TEST_RUNTIME`         | `process`    | Default sandbox runtime (`process` \| `docker`).                                       |
+| `AI_SELF_TEST_NETWORK_MODE`    | `restricted` | `none` \| `restricted` \| `open`.                                                      |
+| `AI_SELF_TEST_ALLOW_HOSTS`     | —            | Allowlist: hosts, `*.domain`, presets `@package-registries`, `@github`, `@playwright`. |
+| `AI_SELF_TEST_TIMEOUT`         | `300`        | Default command timeout, in seconds.                                                   |
+| `AI_SELF_TEST_ENV_PASSTHROUGH` | —            | Credential-like variables to keep anyway.                                              |
+| `AI_SELF_TEST_METRICS_PORT`    | —            | Expose Prometheus metrics on `127.0.0.1:<port>/metrics`.                               |
 
 The complete list is in [`docs/mcp-tools.md`](docs/mcp-tools.md#config-env-vars).
 
@@ -265,16 +268,16 @@ See [`docs/docker.md`](docs/docker.md) for sibling containers, host path mapping
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [Architecture](docs/architecture.md) | Layers, tool registry, runtimes, evidence model |
-| [MCP tools](docs/mcp-tools.md) | Every tool, contract format, env vars, metrics |
-| [Skill](docs/skill.md) | Installing and using the self-test skill |
-| [Security](docs/security.md) | Threat model and enforced defenses |
-| [Docker](docs/docker.md) | Running the agent or server in containers |
+| Document                                     | Contents                                              |
+| -------------------------------------------- | ----------------------------------------------------- |
+| [Architecture](docs/architecture.md)         | Layers, tool registry, runtimes, evidence model       |
+| [MCP tools](docs/mcp-tools.md)               | Every tool, contract format, env vars, metrics        |
+| [Skill](docs/skill.md)                       | Installing and using the self-test skill              |
+| [Security](docs/security.md)                 | Threat model and enforced defenses                    |
+| [Docker](docs/docker.md)                     | Running the agent or server in containers             |
 | [Ticket-first RFC](docs/rfc-ticket-first.md) | Design of ticket and acceptance-criteria verification |
-| [Roadmap](docs/roadmap.md) | Design record and acceptance criteria |
-| [Changelog](CHANGELOG.md) | Release history |
+| [Roadmap](docs/roadmap.md)                   | Design record and acceptance criteria                 |
+| [Changelog](CHANGELOG.md)                    | Release history                                       |
 
 ## Development
 

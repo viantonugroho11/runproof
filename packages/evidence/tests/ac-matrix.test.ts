@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { report } from "../../src/tools/report.js";
+import { buildReport as report } from "../src/index.js";
 
 const results = [
   { id: "unit", name: "unit manage-segmentation", type: "unit" as const, status: "passed" as const },

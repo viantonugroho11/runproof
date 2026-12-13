@@ -1,5 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { acExtract } from "../../src/tools/ac-extract.js";
+import { adfToLines, extractAc, storageToLines } from "../src/index.js";
+
+// Same shape as `ai-self-test evidence extract-ac`.
+function acExtract(i: { text: string; format?: "markdown" | "storage" | "adf"; start_id?: number }) {
+  const text = i.format === "storage" ? storageToLines(i.text) : i.format === "adf" ? adfToLines(i.text) : i.text;
+  const { items, unparsed } = extractAc(text, i.start_id ?? 1);
+  return {
+    items,
+    unparsed_sections: unparsed,
+    notes: items.length === 0 ? ["no acceptance criteria recognised; ask the user to paste them"] : [],
+  };
+}
 
 const prd = `# PRD RAC Segmentation
 

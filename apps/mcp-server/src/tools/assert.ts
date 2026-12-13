@@ -1,24 +1,22 @@
-import { AssertionInputSchema, evaluate, type AssertionInput, type AssertionResult } from "@ai-self-test/evidence";
+import { z } from "zod";
 import { evaluateSnapshot } from "../testing/snapshot.js";
-import { getSandbox, findSandbox } from "../runtime/sandbox.js";
+import { getSandbox } from "../runtime/sandbox.js";
 import { record } from "../execution/timeline.js";
 
-export const AssertToolInputSchema = AssertionInputSchema;
-export type AssertToolInput = AssertionInput;
+/**
+ * Snapshot assertions only: they read and write `.sandbox/snapshots/` in the sandbox
+ * workspace, which is executor work. Value assertions (equals, http_status, json_path, …)
+ * are pure and live in `scripts/evidence assert` / @ai-self-test/evidence.
+ */
+export const AssertToolInputSchema = z.object({
+  sandbox_id: z.string(),
+  kind: z.enum(["snapshot_matches", "snapshot_update"]),
+  name: z.string().min(1).describe("snapshot name; stored as .sandbox/snapshots/<name>.json"),
+  actual: z.unknown().describe("value to compare with, or record as, the snapshot"),
+});
+export type AssertToolInput = z.infer<typeof AssertToolInputSchema>;
 
-/** Synchronous, pure assertion kinds. Snapshot kinds need `assertAny`. */
-export function assertTool(input: AssertToolInput): AssertionResult {
-  const r = evaluate(input);
-  const sb = input.sandbox_id ? findSandbox(input.sandbox_id) : undefined;
-  if (sb && !sb.destroyed) record(sb, "assertion", { kind: input.kind, passed: r.passed });
-  return r;
-}
-
-/** MCP `assert` handler: every kind, including `snapshot_matches` / `snapshot_update`. */
-export async function assertAny(input: AssertToolInput) {
-  if (input.kind !== "snapshot_matches" && input.kind !== "snapshot_update") return assertTool(input);
-  if (!input.sandbox_id) return { passed: false, kind: input.kind, message: "sandbox_id is required for snapshots" };
-  if (!input.name) return { passed: false, kind: input.kind, message: "name is required for snapshots" };
+export async function assertSnapshot(input: AssertToolInput) {
   const sb = getSandbox(input.sandbox_id);
   const r = await evaluateSnapshot(sb.spec.workspace, input.kind, input.name, input.actual);
   record(sb, "assertion", { kind: input.kind, name: input.name, passed: r.passed });

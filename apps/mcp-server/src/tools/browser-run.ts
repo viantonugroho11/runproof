@@ -7,7 +7,7 @@ import { checkProductionUrl } from "../security/command-policy.js";
 import { evaluateHost } from "../security/network-policy.js";
 import { record } from "../execution/timeline.js";
 import { metrics } from "../observability/metrics.js";
-import { BrowserStepSchema } from "../schemas/browser-step.js";
+import { BrowserStepSchema } from "@ai-self-test/evidence";
 
 export { BrowserStepSchema };
 

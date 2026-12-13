@@ -54,7 +54,7 @@ Run [`scripts/evidence`](scripts/README.md) in your own shell (not through `comm
 
 Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `scripts/evidence help` prints every input shape.
 
-**Deprecated MCP tools.** `report`, `assert` (value kinds), `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate` and `contract_run` are removed in 1.0. Do not call them. If a server still exposes them and one of them answers, follow its `deprecated.replacement`. See [Deprecated tools](../../docs/mcp-tools.md#deprecated-tools).
+**Removed MCP tools.** `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run` and value-kind `assert` were removed from the server. Use the commands above. See [Removed tools](../../docs/mcp-tools.md#removed-tools).
 
 ## Phase 1 — Understand
 
@@ -161,7 +161,7 @@ Before reporting on a branch, compare with the last known-good run when one exis
 - A non-empty `regressions` list, or `ac.regressions` for a ticket, is a failure of your change, even if every test you added passes.
 - After a verified green run on main, save the report as `.sandbox/history/<git sha>.json` and `.sandbox/history/latest.json`.
 - For a ticket, name the file with `scripts/evidence baseline-key --ticket <KEY> --branch <branch>` (`<ticket>@<branch>`), and also keep `<ticket>@latest.json`.
-- Files written by the old `baseline_save` (`{ report, ... }`) are read as they are.
+- Files written by the removed `baseline_save` tool (`{ report, ... }`) are read as they are.
 
 Run `scripts/evidence report` with every result. Then translate its JSON into the human-readable SELF-TEST REPORT block:
 

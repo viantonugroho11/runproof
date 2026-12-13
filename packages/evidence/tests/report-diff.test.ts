@@ -1,12 +1,5 @@
-import { execFileSync } from "node:child_process";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { baselineSave, diffReports, reportDiff, ticketKey } from "../../src/tools/baseline.js";
-import { sandboxCreate } from "../../src/tools/sandbox-create.js";
-import { sandboxDestroy } from "../../src/tools/sandbox-destroy.js";
-import { loadConfig } from "../../src/config/config.js";
-import { tmpWorkspace } from "../helpers.js";
+import { diffReports, ticketKey } from "../src/index.js";
 
 const run = (status: string, ac: Array<[string, string, string?]>) => ({
   status,
@@ -53,25 +46,32 @@ describe("diffReports AC", () => {
   });
 });
 
-describe("baseline per ticket", () => {
-  it("defaults the key to <ticket>@<branch>, keeps a per-ticket latest, and flags AC regressions", async () => {
-    const ws = await tmpWorkspace();
-    execFileSync("git", ["init", "-q", "-b", "feat/MM-2527-rac"], { cwd: ws });
-    const sb = await sandboxCreate({ workspace: ws }, loadConfig(process.env));
-    try {
-      const saved = await baselineSave({ sandbox_id: sb.sandbox_id, report: run("passed", [["AC-1", "passed"]]) });
-      expect(saved.key).toBe("MM-2527@feat-MM-2527-rac");
-      await fs.access(path.join(ws, ".sandbox/history/MM-2527@latest.json"));
-      const d = await reportDiff({
-        sandbox_id: sb.sandbox_id,
-        base: "MM-2527@latest",
-        head: run("passed", [["AC-1", "not_covered"]]),
-      });
-      // All checks unchanged, but the ticket lost an AC: that is a regression.
-      expect(d.regressions).toEqual([]);
-      expect(d.has_regressions).toBe(true);
-    } finally {
-      await sandboxDestroy({ sandbox_id: sb.sandbox_id });
-    }
+describe("report diff", () => {
+  it("classifies regressions, fixes, additions and removals", () => {
+    const base = {
+      status: "passed",
+      checks: [
+        { name: "create", type: "api", status: "passed" },
+        { name: "reject", type: "api", status: "failed" },
+        { name: "old", type: "unit", status: "passed" },
+        { name: "same", type: "unit", status: "passed" },
+      ],
+    };
+    const head = {
+      status: "failed",
+      checks: [
+        { name: "create", type: "api", status: "failed" },
+        { name: "reject", type: "api", status: "passed" },
+        { name: "same", type: "unit", status: "passed" },
+        { name: "new", type: "e2e", status: "not_run" },
+      ],
+    };
+    const d = diffReports(base, head);
+    expect(d.regressions).toEqual([{ name: "create", type: "api", from: "passed", to: "failed" }]);
+    expect(d.fixed).toEqual([{ name: "reject", type: "api", from: "failed", to: "passed" }]);
+    expect(d.added).toEqual([{ name: "new", type: "e2e", status: "not_run" }]);
+    expect(d.removed).toEqual([{ name: "old", type: "unit", status: "passed" }]);
+    expect(d.unchanged).toBe(1);
+    expect(d.status_change).toEqual({ from: "passed", to: "failed" });
   });
 });

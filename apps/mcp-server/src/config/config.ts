@@ -11,8 +11,6 @@ export const ServerConfigSchema = z.object({
   maxProcesses: z.number().int().positive().default(16),
   artifactsDir: z.string().default(".sandbox/artifacts"),
   allowProduction: z.boolean().default(false),
-  /** Expose the deprecated logic-only tools (see DEPRECATED_TOOLS). Default true until v1.0 removes them. */
-  legacyTools: z.boolean().default(true),
   network: z
     .object({
       mode: z.enum(["none", "restricted", "open"]).default("restricted"),
@@ -102,7 +100,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     defaultTimeoutSeconds: num(env.AI_SELF_TEST_TIMEOUT),
     artifactsDir: env.AI_SELF_TEST_ARTIFACTS_DIR,
     allowProduction: env.AI_SELF_TEST_ALLOW_PROD === "1",
-    legacyTools: bool(env.AI_SELF_TEST_LEGACY_TOOLS),
     network: {
       mode: env.AI_SELF_TEST_NETWORK_MODE,
       allowHosts: list(env.AI_SELF_TEST_ALLOW_HOSTS),

@@ -44,7 +44,7 @@ AI Agent             (interprets, iterates)
   - timeline, audit log, artifacts.
 - **testing/**: deterministic assertion engine, snapshot store + unified diff, framework result parsers (JUnit, Vitest/Jest, Playwright, go test, TAP), result types. Pure functions, unit-tested.
 - **security/**: command, filesystem, network, env policies; production guard; shell quoting; secret redactor; egress proxy.
-- **contract/**: the v1/v2 contract schema and runner, shared by the CLI and the `contract_run` tool.
+- **testing/project-detect.ts**: framework detection used internally by `test_discover`.
 - **observability/**: dependency-free Prometheus registry and `/metrics` server.
 - **config/**: env-driven config (`AI_SELF_TEST_*`) and host-path mapping.
 
@@ -54,7 +54,9 @@ Docker adds latency and setup that hurt the inner loop. Process runtime plus str
 
 ## Evidence, not opinion
 
-`assert` is a pure function over data. There is no LLM in the MCP server's pass/fail path. The agent may run LLM judgment separately (`semantic_evaluate`) and record it as evidence of kind `llm_judgment`. `report` never counts it as a pass.
+The MCP server has no pass/fail path at all: it executes and returns evidence. Verdicts come from `@ai-self-test/evidence` (pure functions), used by the Skill's `scripts/evidence` and by the CLI. An agent may record its own judgment as evidence of kind `llm_judgment`; the report never counts it as a pass.
+
+The contract runner lives in the CLI (`apps/cli/src/contract/`). `ai-self-test run` starts the MCP server as a child process and executes every step through MCP tool calls, so a contract gets exactly the server's policies. It imports nothing from the server except its config loader (`@ai-self-test/mcp-server/config`, for `doctor`).
 
 ## Running in containers
 

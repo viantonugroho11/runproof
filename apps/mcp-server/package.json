@@ -12,6 +12,10 @@
     "./server": {
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
+    },
+    "./config": {
+      "types": "./dist/config/config.d.ts",
+      "default": "./dist/config/config.js"
     }
   },
   "bin": {

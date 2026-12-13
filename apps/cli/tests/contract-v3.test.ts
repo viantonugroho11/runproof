@@ -1,10 +1,10 @@
 import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { ContractSchema, type Contract } from "../../src/contract/schema.js";
-import { acFromSteps, loadContract, runContract } from "../../src/contract/runner.js";
-import { loadConfig } from "../../src/config/config.js";
-import type { ReportResult } from "../../src/tools/report.js";
-import { repoRoot } from "../helpers.js";
+import { ContractSchema, type Contract } from "../src/contract/schema.js";
+import { acFromSteps, loadContract, runContract } from "../src/contract/runner.js";
+import { mcpExecutor } from "../src/contract/executor.js";
+import type { ReportResult } from "@ai-self-test/evidence";
+import { repoRoot, serverJs } from "./helpers.js";
 
 const base = {
   version: 3,
@@ -66,7 +66,8 @@ describe("acFromSteps", () => {
 describe("contract v3 run", () => {
   it("returns an AC matrix from the example", async () => {
     const { contract, dir } = await loadContract(path.join(repoRoot, "examples/contracts/ticket-v3.yaml"));
-    const r = await runContract(contract, dir, loadConfig(process.env));
+    const exec = await mcpExecutor(serverJs);
+    const r = await runContract(contract, dir, exec).finally(() => exec.close());
     const st = Object.fromEntries(r.ac_matrix!.map((a) => [a.id, a.status]));
     expect(st).toEqual({ "AC-1": "passed", "AC-2": "manual" });
     expect(r.ticket?.sources?.[0]?.kind).toBe("user");
