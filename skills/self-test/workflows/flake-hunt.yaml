@@ -33,7 +33,7 @@ steps:
       results: .
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [run]
     args:
       results: ${run.results[*]}

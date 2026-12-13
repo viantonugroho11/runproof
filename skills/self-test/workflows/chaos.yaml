@@ -50,7 +50,7 @@ steps:
     capture: { response: . }
 
   - id: baseline_status
-    tool: assert
+    script: evidence assert
     args: { kind: http_status, actual: ${baseline.response.status}, expected: 200 }
 
   - id: inject
@@ -70,7 +70,7 @@ steps:
     capture: { response: . }
 
   - id: degraded_status
-    tool: assert
+    script: evidence assert
     on_error: continue
     args:
       kind: http_status
@@ -95,12 +95,12 @@ steps:
     capture: { response: . }
 
   - id: recovered_status
-    tool: assert
+    script: evidence assert
     on_error: continue
     args: { kind: http_status, actual: ${recovered.response.status}, expected: 200 }
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [recovered_status]
     args:
       results: [${baseline_status}, ${degraded_status}, ${recovered_status}]

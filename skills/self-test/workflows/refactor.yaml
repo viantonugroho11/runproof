@@ -29,7 +29,7 @@ steps:
     capture: { pre: . }
 
   - id: assert_baseline_green
-    tool: assert
+    script: evidence assert
     args:
       kind: equals
       actual: ${baseline.pre.status}
@@ -58,14 +58,14 @@ steps:
     capture: { post: . }
 
   - id: assert_still_green
-    tool: assert
+    script: evidence assert
     args:
       kind: equals
       actual: ${after.post.status}
       expected: passed
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [assert_still_green]
     args:
       results:

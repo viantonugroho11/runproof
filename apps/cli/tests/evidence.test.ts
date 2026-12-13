@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -113,6 +115,15 @@ describe("evidence: interpretation commands", () => {
     expect(ok("report-diff", { base, head }).out).toMatchObject({ has_regressions: true });
   });
 
+  it("report-diff accepts baseline history files that wrap the report", () => {
+    const base = {
+      key: "MM-1@latest",
+      report: { status: "passed", checks: [{ name: "a", type: "unit", status: "passed" }] },
+    };
+    const head = { status: "passed", checks: [{ name: "a", type: "unit", status: "passed" }] };
+    expect(ok("report-diff", { base, head }).out).toMatchObject({ has_regressions: false, unchanged: 1 });
+  });
+
   it("baseline-key builds a filename-safe key", () => {
     expect(ok("baseline-key", "", f({ ticket: "MM-1", branch: "feat/MM-1 x" })).out).toEqual({
       key: "MM-1@feat-MM-1-x",
@@ -128,9 +139,30 @@ describe("evidence: interpretation commands", () => {
 });
 
 describe("evidence: skill shim", () => {
+  // Keep only node on PATH so the shim takes the checkout fallback, not a global install.
+  const env = { ...process.env, PATH: [path.dirname(process.execPath), "/usr/bin", "/bin"].join(path.delimiter) };
+
+  it("report-diff --base/--head reads saved report files", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-diff-"));
+    const base = path.join(dir, "base.json");
+    const head = path.join(dir, "head.json");
+    await fs.writeFile(
+      base,
+      JSON.stringify({ report: { status: "passed", checks: [{ name: "a", type: "unit", status: "passed" }] } }),
+    );
+    await fs.writeFile(
+      head,
+      JSON.stringify({ status: "failed", checks: [{ name: "a", type: "unit", status: "failed" }] }),
+    );
+    const { stdout } = await exec(shim, ["report-diff", "--base", base, "--head", head], { env });
+    expect(JSON.parse(stdout)).toMatchObject({
+      has_regressions: true,
+      regressions: [{ name: "a", from: "passed", to: "failed" }],
+    });
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
   it("scripts/evidence runs the built CLI from the checkout", async () => {
-    // Keep only node on PATH so the shim takes the checkout fallback, not a global install.
-    const env = { ...process.env, PATH: [path.dirname(process.execPath), "/usr/bin", "/bin"].join(path.delimiter) };
     const { stdout } = await exec(shim, ["baseline-key", "--ticket", "AB-12"], { env });
     expect(JSON.parse(stdout)).toEqual({ key: "AB-12@detached" });
   });

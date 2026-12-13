@@ -70,7 +70,7 @@ steps:
     capture: { response: . }
 
   - id: happy_status
-    tool: assert
+    script: evidence assert
     args:
       kind: http_status
       actual: ${happy.response.status}
@@ -89,7 +89,7 @@ steps:
     args: { sandbox_id: ${create.sandbox_id}, name: ${inputs.compose_service} }
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [stop_deps]
     args:
       results:

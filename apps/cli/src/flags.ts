@@ -37,6 +37,8 @@ export function parseFlags(argv: string[]): Flags {
           "type",
           "ticket",
           "branch",
+          "base",
+          "head",
         ].includes(k)
       ) {
         out[k] = next;

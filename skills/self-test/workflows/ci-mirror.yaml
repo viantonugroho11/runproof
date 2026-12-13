@@ -28,7 +28,7 @@ steps:
     capture: { results: . }
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [ci_step]
     args:
       results: ${ci_step.results[*]}

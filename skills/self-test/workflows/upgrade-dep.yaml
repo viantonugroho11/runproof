@@ -29,7 +29,7 @@ steps:
     capture: { pre: . }
 
   - id: baseline_green
-    tool: assert
+    script: evidence assert
     args: { kind: equals, actual: ${baseline.pre.status}, expected: passed }
 
   - id: bump
@@ -80,7 +80,7 @@ steps:
       process_id: ${smoke_boot.proc}
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [smoke_stop, tests_after_bump]
     args:
       results:

@@ -182,7 +182,13 @@ async function evidence(flags: Flags): Promise<number> {
     process.stdout.write(EVIDENCE_USAGE);
     return sub || flags.help ? 0 : 2;
   }
-  const input = sub === "baseline-key" ? "" : await readInput(typeof flags.in === "string" ? flags.in : undefined);
+  let input: string;
+  if (sub === "baseline-key") input = "";
+  else if (sub === "report-diff" && typeof flags.base === "string" && typeof flags.head === "string") {
+    // Saved report files: { base, head } is built here so the dispatcher stays pure.
+    const [base, head] = await Promise.all([fs.readFile(flags.base, "utf8"), fs.readFile(flags.head, "utf8")]);
+    input = `{"base":${base},"head":${head}}`;
+  } else input = await readInput(typeof flags.in === "string" ? flags.in : undefined);
   const { code, out } = runEvidence(sub, flags, input);
   (code === 2 ? process.stderr : process.stdout).write(JSON.stringify(out, null, 2) + "\n");
   return code;

@@ -44,7 +44,7 @@ steps:
     capture: { r: . }
 
   - id: assert_401
-    tool: assert
+    script: evidence assert
     args:
       kind: http_status
       actual: ${no_token.r.status}
@@ -61,7 +61,7 @@ steps:
     capture: { r: . }
 
   - id: assert_bogus_401
-    tool: assert
+    script: evidence assert
     args:
       kind: http_status
       actual: ${bogus_token.r.status}
@@ -78,7 +78,7 @@ steps:
     capture: { r: . }
 
   - id: assert_idor_denied
-    tool: assert
+    script: evidence assert
     args:
       kind: matches
       actual: ${idor.r.status}
@@ -95,7 +95,7 @@ steps:
     capture: { r: . }
 
   - id: assert_no_sql_leak
-    tool: assert
+    script: evidence assert
     args:
       kind: stdout_not_contains
       actual: ${sql_injection.r.body}
@@ -118,7 +118,7 @@ steps:
       process_id: ${app.process_id}
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [stop]
     args:
       results: []

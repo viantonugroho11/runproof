@@ -34,7 +34,7 @@ inputs:
 
 steps:
   - id: detect
-    tool: project_detect
+    tool: test_discover
     args:
       workspace: ${inputs.workspace}
 
@@ -101,7 +101,7 @@ steps:
       evidence: .
 
   - id: assert_health
-    tool: assert
+    script: evidence assert
     depends_on: [api_health]
     args:
       kind: http_status
@@ -139,7 +139,7 @@ steps:
       name: ${inputs.compose_service}
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [unit, integration, e2e_smoke, assert_health]
     args:
       results:
