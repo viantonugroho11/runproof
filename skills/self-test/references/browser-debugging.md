@@ -5,6 +5,7 @@
 ## Selector strategy
 
 Preference order (most stable to least):
+
 1. `data-testid` attributes — add them if missing; they're the point.
 2. Semantic role (`getByRole("button", { name: "Sign in" })` if the code uses `@playwright/test`).
 3. Text (`getByText`), for prose that rarely changes.
@@ -21,12 +22,12 @@ Never use auto-generated CSS module hashes (`.button_a3f4b`), they change every 
 
 ## Common failure modes
 
-| Symptom in screenshot | Likely cause |
-| --- | --- |
-| Blank page, spinner | app crashed on load; check console + network |
-| Login form still visible after click | selector matched a hidden node; use `data-testid` |
-| "Element not found" | route change was slow; add `wait_for` |
-| Timeout on `waitForSelector` | selector wrong OR element hidden by CSS |
+| Symptom in screenshot                | Likely cause                                           |
+| ------------------------------------ | ------------------------------------------------------ |
+| Blank page, spinner                  | app crashed on load; check console + network           |
+| Login form still visible after click | selector matched a hidden node; use `data-testid`      |
+| "Element not found"                  | route change was slow; add `wait_for`                  |
+| Timeout on `waitForSelector`         | selector wrong OR element hidden by CSS                |
 | Screenshot fine, but assertion fails | text differs by whitespace/case; use `getByText` regex |
 
 ## Console messages

@@ -23,12 +23,12 @@ inputs:
 steps:
   - id: create
     tool: sandbox_create
-    args: { workspace: ${inputs.workspace} }
+    args: { workspace: "${inputs.workspace}" }
     capture: { sandbox_id: sandbox_id }
 
   - id: dep
     tool: service_start
-    args: { sandbox_id: ${create.sandbox_id}, name: ${inputs.dependency} }
+    args: { sandbox_id: "${create.sandbox_id}", name: "${inputs.dependency}" }
 
   - id: app
     tool: program_run
@@ -46,17 +46,17 @@ steps:
     args:
       sandbox_id: ${create.sandbox_id}
       method: GET
-      url: http://localhost:${inputs.port}${inputs.probe_path}
+      url: http://localhost:"${inputs.port}""${inputs.probe_path}"
     capture: { response: . }
 
   - id: baseline_status
-    tool: assert
-    args: { kind: http_status, actual: ${baseline.response.status}, expected: 200 }
+    script: evidence assert
+    args: { kind: http_status, actual: "${baseline.response.status}", expected: 200 }
 
   - id: inject
     tool: service_stop
     depends_on: [baseline_status]
-    args: { sandbox_id: ${create.sandbox_id}, name: ${inputs.dependency} }
+    args: { sandbox_id: "${create.sandbox_id}", name: "${inputs.dependency}" }
 
   - id: degraded
     tool: http_request
@@ -65,12 +65,12 @@ steps:
     args:
       sandbox_id: ${create.sandbox_id}
       method: GET
-      url: http://localhost:${inputs.port}${inputs.probe_path}
+      url: http://localhost:"${inputs.port}""${inputs.probe_path}"
       timeout_seconds: 30
     capture: { response: . }
 
   - id: degraded_status
-    tool: assert
+    script: evidence assert
     on_error: continue
     args:
       kind: http_status
@@ -82,7 +82,7 @@ steps:
     tool: service_start
     depends_on: [degraded_status]
     on_error: continue
-    args: { sandbox_id: ${create.sandbox_id}, name: ${inputs.dependency} }
+    args: { sandbox_id: "${create.sandbox_id}", name: "${inputs.dependency}" }
 
   - id: recovered
     tool: http_request
@@ -91,19 +91,19 @@ steps:
     args:
       sandbox_id: ${create.sandbox_id}
       method: GET
-      url: http://localhost:${inputs.port}${inputs.probe_path}
+      url: http://localhost:"${inputs.port}""${inputs.probe_path}"
     capture: { response: . }
 
   - id: recovered_status
-    tool: assert
+    script: evidence assert
     on_error: continue
-    args: { kind: http_status, actual: ${recovered.response.status}, expected: 200 }
+    args: { kind: http_status, actual: "${recovered.response.status}", expected: 200 }
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [recovered_status]
     args:
-      results: [${baseline_status}, ${degraded_status}, ${recovered_status}]
+      results: ["${baseline_status}", "${degraded_status}", "${recovered_status}"]
       notes: |
         Chaos: ${inputs.dependency} stopped then restarted. Report
         time-to-fail for the degraded call and whether recovery needed
@@ -113,11 +113,11 @@ steps:
     tool: program_stop
     depends_on: [final]
     on_error: continue
-    args: { sandbox_id: ${create.sandbox_id}, process_id: ${app.process_id} }
+    args: { sandbox_id: "${create.sandbox_id}", process_id: "${app.process_id}" }
 
   - id: destroy
     tool: sandbox_destroy
     depends_on: [stop_app]
-    args: { sandbox_id: ${create.sandbox_id} }
+    args: { sandbox_id: "${create.sandbox_id}" }
 
 final_report: ${final}

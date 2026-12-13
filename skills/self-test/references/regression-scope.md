@@ -15,13 +15,13 @@ The change is safe only when the tests around it still pass — not just the tes
 
 ## Prioritize by cost
 
-| Distance | Cost | Rule |
-| --- | --- | --- |
-| Same file | Cheap | Always run. |
-| Same module | Cheap–medium | Always run. |
-| Importer modules | Medium | Run when time allows; mark NOT_RUN otherwise. |
-| Full repo | Expensive | Run before "done", or mirror CI. |
-| e2e | Expensive | Run when the change touches a real journey. |
+| Distance         | Cost         | Rule                                          |
+| ---------------- | ------------ | --------------------------------------------- |
+| Same file        | Cheap        | Always run.                                   |
+| Same module      | Cheap–medium | Always run.                                   |
+| Importer modules | Medium       | Run when time allows; mark NOT_RUN otherwise. |
+| Full repo        | Expensive    | Run before "done", or mirror CI.              |
+| e2e              | Expensive    | Run when the change touches a real journey.   |
 
 ## Signaling regressions
 

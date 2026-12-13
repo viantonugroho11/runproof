@@ -3,7 +3,7 @@
 Complete before the first `test_run`.
 
 - [ ] Read the user's request. Restated it in your own words? Same meaning?
-- [ ] Called `project_detect` on the workspace. Read the response.
+- [ ] Read the project manifests and ran `test_discover`. Read the response.
 - [ ] Identified test framework(s) already in use. Not planning to introduce a new one.
 - [ ] Read `.github/workflows/*.yml` (or equivalent CI config). Know which steps CI runs.
 - [ ] Looked at existing tests near the code being changed. Following their pattern.

@@ -1,16 +1,16 @@
 # Ticket context — where AC come from and how to cite them
 
-Loaded by [`../playbooks/ticket.md`](../playbooks/ticket.md). The MCP server never talks to Jira or Confluence. You fetch the context with the Atlassian MCP, then hand the result to `report` as data.
+Loaded by [`../playbooks/ticket.md`](../playbooks/ticket.md). The MCP server never talks to Jira or Confluence. You fetch the context with the Atlassian MCP, then hand the result to `scripts/evidence report` as data.
 
 ## What to read from the issue
 
-| Need | Where | Note |
-| --- | --- | --- |
-| Summary, type, status | issue fields | Always |
-| Epic / parent | `parent`, or the epic link field | Epic pages often hold the PRD link |
-| Related work | `issuelinks` (`relates to`, `blocks`), subtasks | One level deep only |
-| Acceptance criteria | AC custom field, else description | Field id differs per project; look it up with the issue-type field metadata once and reuse it |
-| QA fields | e.g. `[QA] Devbox` | Read only. Write only in the write-back step, with confirmation |
+| Need                  | Where                                           | Note                                                                                          |
+| --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Summary, type, status | issue fields                                    | Always                                                                                        |
+| Epic / parent         | `parent`, or the epic link field                | Epic pages often hold the PRD link                                                            |
+| Related work          | `issuelinks` (`relates to`, `blocks`), subtasks | One level deep only                                                                           |
+| Acceptance criteria   | AC custom field, else description               | Field id differs per project; look it up with the issue-type field metadata once and reuse it |
+| QA fields             | e.g. `[QA] Devbox`                              | Read only. Write only in the write-back step, with confirmation                               |
 
 Compact or "evidence" views of an issue often drop the description and custom fields. If AC come back empty, fetch the full issue before concluding there are none.
 
@@ -34,11 +34,11 @@ If two sources disagree (the Jira description vs the PRD), use the more specific
 
 `report.ticket.sources[]`:
 
-| kind | ref | example |
-| --- | --- | --- |
-| `jira` | issue key (+ field) | `MM-2527`, `MM-2527#customfield_10058` |
-| `confluence` | `<pageId>@<version>` | `123456789@14` |
-| `user` | `chat` | the user pasted the AC |
-| `other` | free text | a Figma frame, a Slack thread link |
+| kind         | ref                  | example                                |
+| ------------ | -------------------- | -------------------------------------- |
+| `jira`       | issue key (+ field)  | `MM-2527`, `MM-2527#customfield_10058` |
+| `confluence` | `<pageId>@<version>` | `123456789@14`                         |
+| `user`       | `chat`               | the user pasted the AC                 |
+| `other`      | free text            | a Figma frame, a Slack thread link     |
 
 A report with no `sources` for its AC is not traceable. Always fill it.

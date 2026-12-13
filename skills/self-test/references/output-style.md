@@ -22,7 +22,7 @@ Always as clickable markdown links, relative path from repo root:
 
 ## Prohibited
 
-- "Tests passed" without a `report` call producing that status.
+- "Tests passed" without a `scripts/evidence report` run producing that status.
 - "Should be fine" — the point of this skill is to know.
 - Rounding `NOT_RUN` to `PASS`.
 - Long walls of unquoted output. Truncate. Quote decisive lines.

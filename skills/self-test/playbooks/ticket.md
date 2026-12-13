@@ -8,10 +8,17 @@ Detect → Resolve context → Scope → Run → Map to AC → Report → (Write
 
 ## 1. Detect
 
-Call `ticket_detect` with everything you already have:
+Collect the texts with `command_run` (`git branch --show-current`, `git log -20 --format=%s%n%b`), then pipe everything you have into `scripts/evidence detect-ticket`:
 
 ```json
-{ "workspace": "<repo>", "hints": ["<the user's message, incl. any Jira URL>"], "project_keys": ["MM"] }
+{
+  "texts": [
+    { "kind": "hint", "text": "<the user's message, incl. any Jira URL>" },
+    { "kind": "branch", "text": "<branch name>" },
+    { "kind": "commits", "text": "<git log output>" }
+  ],
+  "project_keys": ["MM"]
+}
 ```
 
 - `key` set and `confidence` is `high` or `medium` → continue.
@@ -37,13 +44,20 @@ Never proceed with zero AC silently. If you have to, the report says "no AC foun
 
 ## 3. Scope
 
+1. `command_run { command: "git diff --name-only $(git merge-base HEAD origin/main)" }` plus `git status --porcelain` for uncommitted files.
+2. `test_discover` for the test files.
+3. Pipe both into `scripts/evidence scope`:
+
 ```json
-scope_from_changes { "workspace": "<repo>", "ticket_key": "MM-2527", "keywords": ["segmentation", "rac"] }
+{
+  "changed": ["src/segmentation/rac.ts"],
+  "tests": ["<test_discover paths>"],
+  "ticket_key": "MM-2527",
+  "keywords": ["segmentation", "rac"]
+}
 ```
 
-Keywords come from the ticket summary and epic, not from your guess of the folder. Read `suggested_tests` and their `reasons`. If `notes` says the changed files have no related tests, that is a finding for the report, not a reason to skip.
-
-Run `test_discover` when you need the full list or filter syntax for a framework.
+Keywords come from the ticket summary and epic, not from your guess of the folder. Read `suggested` and their `reasons`. If `notes` says the changed files have no related tests, that is a finding for the report, not a reason to skip.
 
 ## 4. Run
 
@@ -69,7 +83,8 @@ Don't map a test to an AC because the names look alike. Read the test body and c
 ## 6. Report
 
 ```json
-report {
+scripts/evidence report  # stdin:
+{
   "results": [...],
   "sandbox_id": "...",
   "ticket": { "key": "MM-2527", "summary": "...", "epic": "MM-2447", "related": ["MM-2469"],

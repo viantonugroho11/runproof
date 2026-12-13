@@ -20,7 +20,7 @@ In all three cases, note the expansion in the report so the human reviewer sees 
 
 ## Signaling out-of-scope findings
 
-Use the `notes` field of `report`:
+Use the `notes` field of the `scripts/evidence report` input:
 
 ```
 notes: |

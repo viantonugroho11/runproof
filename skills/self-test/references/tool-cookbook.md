@@ -1,11 +1,11 @@
-# Tool Cookbook — Copy-paste MCP call sequences
+# Tool Cookbook — Copy-paste call sequences
 
-Every recipe assumes a Skill run in progress. Substitute `<sb>` for your `sandbox_id`.
+Every recipe assumes a Skill run in progress. Substitute `<sb>` for your `sandbox_id`. Lines starting with `scripts/evidence` run in your own shell with the JSON on stdin; everything else is an MCP call.
 
 ## Recipe 1 — Detect and set up
 
 ```
-project_detect { workspace: "/abs/path" }
+test_discover { workspace: "/abs/path" }   # plus read package.json / go.mod / Makefile
 sandbox_create { workspace: "/abs/path" }
 # retain sandbox_id from response
 ```
@@ -14,7 +14,7 @@ sandbox_create { workspace: "/abs/path" }
 
 ```
 test_run { sandbox_id: <sb>, type: "unit", command: "pnpm test" }
-report { results: [<result>] }
+scripts/evidence report { results: [<result>] }
 ```
 
 ## Recipe 3 — API endpoint end-to-end (no browser)
@@ -28,16 +28,16 @@ test_run    { sandbox_id: <sb>, type: "unit", command: "pnpm vitest run src/orde
 
 # happy path
 http_request { sandbox_id: <sb>, method: "POST", url: "http://localhost:3000/orders", body: { product_id: "P-1", amount: 10000 } }
-assert       { kind: "http_status", actual: <status>, expected: 201 }
-assert       { kind: "json_path",  actual: <body>, path: "$.order.status", expected: "created" }
+scripts/evidence assert       { kind: \"http_status", actual: <status>, expected: 201 }
+scripts/evidence assert       { kind: \"json_path",  actual: <body>, path: "$.order.status", expected: "created" }
 
 # adversarial
 http_request { ..., body: { product_id: "P-1", amount: -1 } }
-assert       { kind: "http_status", actual: <status>, expected: 400 }
+scripts/evidence assert       { kind: \"http_status", actual: <status>, expected: 400 }
 
 program_stop  { sandbox_id: <sb>, process_id: <pid> }
 service_stop  { sandbox_id: <sb>, name: "postgres" }
-report        { results: [...] }
+scripts/evidence report        { results: [...] }
 sandbox_destroy { sandbox_id: <sb> }
 ```
 
@@ -98,7 +98,7 @@ test_run { sandbox_id: <sb>, type: "unit", command: "pnpm test" }
 ## Recipe 8 — Post-fix report
 
 ```
-report {
+scripts/evidence report {
   results: [<every TestResult from the run>],
   evidence: [
     { kind: "http_response", data: { status: 201, ... }, timestamp: "..." },
@@ -132,7 +132,7 @@ test_run { sandbox_id: <sb>, type: "unit", command: "node --test --test-reporter
 service_start { sandbox_id: <sb>, name: "api", kind: "process", command: "pnpm start", healthcheck: "http://localhost:3000/health" }
 http_request  { sandbox_id: <sb>, method: "POST", url: "http://localhost:3000/orders", body: {...} }   # → { status: 500, request_id: "abc…" }
 log_search    { sandbox_id: <sb>, service: "api", request_id: "abc…" }                                  # → the stack trace for THIS request
-report {
+scripts/evidence report {
   sandbox_id: <sb>,
   results: [{ id, name: "POST /orders", type: "api", status: "failed", failures: [{ message: "500", request_id: "abc…" }] }],
   evidence: [<http_request result>, <log_search result>]
@@ -156,16 +156,14 @@ assert { sandbox_id: <sb>, kind: "snapshot_matches", name: "orders-response", ac
 ## Recipe 13 — Regression check against main
 
 ```
-report_diff { sandbox_id: <sb>, base: "latest", head: <this run's report> }
+scripts/evidence report-diff --base .sandbox/history/latest.json --head report.json
 # regressions: [{ name, from: "passed", to: "failed" }] → your change broke it.
-baseline_save { sandbox_id: <sb>, report: <green report on main> }   # key defaults to git HEAD
+# after a green run on main: save report.json as .sandbox/history/<git sha>.json and latest.json
 ```
 
 ## Recipe 14 — Run a whole contract
 
-```
-contract_run { path: "/abs/repo/self-test.yaml" }
-```
+Walk the contract's steps with the executor tools, then `scripts/evidence report`. On CI or for a human: `ai-self-test run self-test.yaml`.
 
 ## What not to do
 
@@ -173,4 +171,4 @@ contract_run { path: "/abs/repo/self-test.yaml" }
 - Do not call `command_run "curl ..."` when `http_request` is the intended tool — you lose the policy layer.
 - Do not compose your own retry loop. Call `test_run` once per intentional run, or use `runs` + `mode: "detect_flake"`. The retry budget blocks loops.
 - Do not widen `allowHosts` or set `network: "open"` to get past an egress denial without asking the human.
-- Do not call `sandbox_destroy` before `report` — you lose artifact paths.
+- Do not call `sandbox_destroy` before `timeline_get` and `scripts/evidence report` — you lose artifact paths.

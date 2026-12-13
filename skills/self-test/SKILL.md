@@ -7,24 +7,27 @@ description: Verify that your implementation actually works by executing it, not
 
 You just changed code. Do not say "tests passed" unless a test actually ran and returned a passing result via one of the MCP tools below. This skill tells you how to prove the change works.
 
+Two halves, never mixed:
+
+- **MCP server: execute.** It runs code, services, tests, HTTP calls and browsers inside a policy-enforced sandbox, and returns raw evidence.
+- **This skill + `scripts/evidence`: interpret.** You reason about the evidence. The scripts turn it into deterministic verdicts: assertions, AC matrix, final report, regressions.
+
 Never confuse:
+
 - `PASS` — a real execution completed and its assertions succeeded.
 - `FAIL` — a real execution completed and its assertions failed.
 - `NOT_RUN` — the check should have run but couldn't (missing tool, missing dep, blocked by policy).
 - `BLOCKED` — dependency failed (DB won't start, service down).
 - `UNKNOWN` — the evidence is ambiguous — do not report it as PASS.
 
-## Available MCP tools
+## Available MCP tools (execute)
 
-Execution primitives (all in this repo's MCP server):
-
-- **Ticket / scope:** `ticket_detect`, `scope_from_changes`
-- **Discover / sandbox:** `project_detect`, `test_discover`, `sandbox_create`, `sandbox_destroy`, `command_run`
+- **Discover / sandbox:** `test_discover`, `sandbox_create`, `sandbox_destroy`, `command_run` (also how you read manifests, git branch, log and diff)
 - **Run things:** `program_run`, `program_stop`, `service_start`, `service_stop`, `service_logs`
-- **Tests:** `test_run` (`runs`/`mode` for flakes, `parser` for per-case results), `test_run_batch` (independent suites in parallel), `coverage_report`, `contract_run` (execute a contract YAML end-to-end)
+- **Tests:** `test_run` (`runs`/`mode` for flakes, `parser` for per-case results), `test_run_batch` (independent suites in parallel), `coverage_report`
 - **Probes:** `http_request` (returns a `request_id`), `browser_run`, `browser_install`, `db_query`, `kafka_produce`, `kafka_consume`
-- **Assertions:** `assert` (incl. `snapshot_matches`), `file_assert`, `semantic_evaluate` (always `llm_judgment`, never a pass)
-- **Evidence:** `log_search` (by pattern or `request_id`), `timeline_get`, `report`, `baseline_save`, `report_diff`
+- **Snapshots:** `assert` with `snapshot_matches` / `snapshot_update` only (they read and write the sandbox workspace)
+- **Evidence:** `log_search` (by pattern or `request_id`), `timeline_get`
 
 The server enforces some rules for you. Treat the signals below as information, never as obstacles to route around:
 
@@ -32,26 +35,34 @@ The server enforces some rules for you. Treat the signals below as information, 
 - Egress denials (`curl` gets 403, `egress_denied` in the timeline): the sandbox network is `restricted`. Ask the human before widening `allowHosts`.
 - `path denied` / `filesystem policy denied`: the path is outside the workspace. Fix the path.
 
-The MCP server never reasons about correctness — it only executes and returns evidence. All reasoning happens here.
+The MCP server never reasons about correctness. It only executes and returns evidence.
 
-## Evidence scripts
+## Evidence scripts (interpret)
 
-[`scripts/evidence`](scripts/README.md) turns evidence you already collected into results. Use it when an MCP tool is unavailable or when you want to recompute a verdict from saved JSON. It is deterministic, runs nothing, and opens no network or sandbox.
+Run [`scripts/evidence`](scripts/README.md) in your own shell (not through `command_run`). It reads JSON or raw output and writes JSON. It runs nothing, opens no network and touches no sandbox, so the same evidence always gives the same verdict.
 
-```sh
-scripts/evidence report --in results.json    # same verdict as the report tool; exit 1 when failed
-scripts/evidence extract-ac < ticket.md       # acceptance criteria from ticket text
-scripts/evidence help                         # every command, its input and its output
-```
+| Need                                               | Command                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| Acceptance criteria from ticket text               | `scripts/evidence extract-ac [--format storage\|adf]`          |
+| Which ticket this change is for                    | `scripts/evidence detect-ticket`                               |
+| Tests related to the diff                          | `scripts/evidence scope`                                       |
+| Per-case results from saved runner output          | `scripts/evidence parse-results --parser <name>`               |
+| Value assertions (status, body, JSON path, schema) | `scripts/evidence assert`                                      |
+| Final verdict + AC matrix                          | `scripts/evidence report [--strict]`                           |
+| Regressions against a saved run                    | `scripts/evidence report-diff --base <file> --head <file>`     |
+| Baseline file name for a ticket                    | `scripts/evidence baseline-key --ticket <KEY> --branch <name>` |
 
-The logic-only MCP tools (`report`, `assert`, `report_diff`, `ac_extract`, `ticket_detect`, `scope_from_changes`) compute the same results from the same library, and they are **deprecated** in favour of these scripts (removed in 1.0). Their results carry `deprecated.replacement`; follow it. `project_detect`, `file_assert`, `baseline_save`, `semantic_evaluate` and `contract_run` are deprecated too. See [Deprecated tools](../../docs/mcp-tools.md#deprecated-tools).
+Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `scripts/evidence help` prints every input shape.
+
+**Deprecated MCP tools.** `report`, `assert` (value kinds), `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate` and `contract_run` are removed in 1.0. Do not call them. If a server still exposes them and one of them answers, follow its `deprecated.replacement`. See [Deprecated tools](../../docs/mcp-tools.md#deprecated-tools).
 
 ## Phase 1 — Understand
 
 If the task references a ticket (Jira URL, a key like `MM-2527`, or "self-test this ticket"), or the branch name carries a key, follow [`playbooks/ticket.md`](playbooks/ticket.md) first. It sets the scope and the acceptance criteria the report must answer.
 
 Before writing any test:
-1. Call `project_detect` on the workspace. Read the response: languages, test frameworks, Docker, existing scripts.
+
+1. Read the project's manifests and scripts (`package.json`, `go.mod`, `pyproject.toml`, `Makefile`, `docker-compose.yml`) and run `test_discover` to find the test files and framework. Decide the languages, test frameworks, Docker use and existing scripts from that.
 2. Read the changed files and any tests that already cover them.
 3. Read CI config (`.github/workflows`, etc.) — mirror what CI does; don't invent new frameworks.
 
@@ -60,6 +71,7 @@ Do not invent test infrastructure. If the project uses `vitest`, use `vitest`. I
 ## Phase 2 — Build a test contract
 
 Load `references/test-strategy.md`. Write (mentally, or as a YAML file for complex changes) a contract listing:
+
 - Expected behavior — what SHOULD happen for correct input?
 - Invariants — what must always be true (e.g. amount > 0, HTTP 201 on success)?
 - Edge cases — empty, null, zero, negative, max, unicode.
@@ -70,11 +82,11 @@ Load `references/test-strategy.md`. Write (mentally, or as a YAML file for compl
 
 Match your change to the pattern:
 
-| Change kind | Levels |
-| --- | --- |
-| Pure helper / formatter | static + unit |
-| Data-access / repository | static + unit + integration |
-| New API endpoint | static + unit + integration + api |
+| Change kind                           | Levels                                  |
+| ------------------------------------- | --------------------------------------- |
+| Pure helper / formatter               | static + unit                           |
+| Data-access / repository              | static + unit + integration             |
+| New API endpoint                      | static + unit + integration + api       |
 | Auth / checkout / payment / dashboard | static + unit + integration + api + e2e |
 
 See `references/e2e-testing.md` for when E2E is mandatory. Never mark an e2e-required flow as complete without running the browser test.
@@ -82,29 +94,38 @@ See `references/e2e-testing.md` for when E2E is mandatory. Never mark an e2e-req
 ## Phase 4 — Execute
 
 ```
-sandbox_create(workspace) → sandbox_id
+sandbox_create(workspace) → sandbox_id                  MCP (execute)
     ↓
 service_start(...)     # only if dependencies needed
 program_run(...)       # only if the app itself is under test
     ↓
-test_run(type=unit)
-test_run(type=integration)
-test_run(type=api)     # via http_request + assert
+test_run(type=unit, parser=...)
+test_run(type=integration, parser=...)
+http_request(...)      # api level
 browser_run(...)       # if e2e
     ↓
-report(results)
+scripts/evidence assert < http-checks.json              script (interpret)
+    ↓
+timeline_get(sandbox_id) → timeline
+scripts/evidence report --in results.json               verdict + AC matrix
     ↓
 sandbox_destroy(sandbox_id)
 ```
 
-Collect every result. Do not aggregate manually. Feed each `test_run` / assertion result into `report`, and pass `sandbox_id` so the timeline is included.
+Collect every result into one `results.json`: `{ results: [...], ac?, ticket?, evidence?, timeline? }`.
+
+- **`results`:** each `test_run` result as returned, plus one entry per API or browser check, built from the assertion outcome (`{ id, name, type: "api", status, failures?, request_ids? }`).
+- **`timeline`:** the `timeline_get` output.
+
+Do not aggregate by hand. `scripts/evidence report` computes the status, failures, AC matrix and notes, and exits `1` when the verdict is `failed`.
 
 Shortcuts:
 
 - **Independent suites:** use `test_run_batch` instead of calling `test_run` sequentially.
-- **Always set `parser`** when the framework has a machine-readable reporter (JUnit, Vitest/Jest JSON, Playwright JSON, `go test -json`, TAP), and `report_file` when it writes to a file. The report then lists every test case, and acceptance criteria can point at single cases. Commands per framework: [`references/framework-adapters.md`](references/framework-adapters.md#per-case-results--always-set-parser).
-- **Response shape must not drift:** `assert { kind: "snapshot_matches", sandbox_id, name, actual }`. The first run records the baseline.
-- **A contract file already exists** (`self-test.yaml`): `contract_run { path }` executes it and returns the report. Levels it declares but never exercises come back `not_run`.
+- **Always set `parser`** when the framework has a machine-readable reporter (JUnit, Vitest/Jest JSON, Playwright JSON, `go test -json`, TAP), and `report_file` when it writes to a file. The report then lists every test case, and acceptance criteria can point at single cases. Commands per framework: [`references/framework-adapters.md`](references/framework-adapters.md#per-case-results--always-set-parser). If you only have saved output, `scripts/evidence parse-results --parser <name>` gives the same cases.
+- **HTTP checks:** pass the `http_request` result fields as `actual`, e.g. `[{ "kind": "http_status", "actual": 201, "expected": 201 }, { "kind": "json_path", "actual": <body>, "path": "$.status", "expected": "created" }]`, to `scripts/evidence assert`.
+- **Response shape must not drift:** `assert { kind: "snapshot_matches", sandbox_id, name, actual }` (MCP). The first run records the baseline.
+- **A contract file already exists** (`self-test.yaml`): walk its steps with the executor tools above, then `scripts/evidence report`. On CI or for a human, `ai-self-test run self-test.yaml` runs the same contract end to end. Levels a contract declares but never exercises are `not_run`.
 
 ## Phase 5 — Failure loop
 
@@ -126,7 +147,7 @@ For HTTP failures, correlate before guessing:
 
 1. `http_request` returns `request_id`.
 2. `log_search { service, request_id }` returns exactly the server log lines for that request.
-3. Put the `request_id` on the failure (`failures: [{ message, request_id }]`) and `report` attaches the matching evidence as `related_evidence`.
+3. Put the `request_id` on the failure (`failures: [{ message, request_id }]`) and the log lines in `evidence[]`. `scripts/evidence report` attaches the matching evidence as `related_evidence`.
 
 ## Phase 6 — Adversarial
 
@@ -134,15 +155,15 @@ For any non-trivial change, add hostile inputs. See `references/adversarial-test
 
 ## Phase 7 — Report
 
-Before reporting on a branch, compare with the last known-good run when one exists:
+Before reporting on a branch, compare with the last known-good run when one exists. Saved runs live in `.sandbox/history/` in the workspace:
 
-- `report_diff { base: "latest" | "<sha>", head: <report> }`
-- A non-empty `regressions` list is a failure of your change, even if every test you added passes.
-- After a verified green run on main, call `baseline_save`.
-- For a ticket, `baseline_save` keys the run as `<ticket>@<branch>` and keeps `<ticket>@latest`. Compare with `report_diff { base: "<ticket>@latest" }`; `ac.regressions` lists criteria that stopped passing.
+- Diff: `scripts/evidence report-diff --base .sandbox/history/<key>.json --head report.json`.
+- A non-empty `regressions` list, or `ac.regressions` for a ticket, is a failure of your change, even if every test you added passes.
+- After a verified green run on main, save the report as `.sandbox/history/<git sha>.json` and `.sandbox/history/latest.json`.
+- For a ticket, name the file with `scripts/evidence baseline-key --ticket <KEY> --branch <branch>` (`<ticket>@<branch>`), and also keep `<ticket>@latest.json`.
+- Files written by the old `baseline_save` (`{ report, ... }`) are read as they are.
 
-
-Call `report` with every `TestResult`. Then translate its JSON into the human-readable SELF-TEST REPORT block:
+Run `scripts/evidence report` with every result. Then translate its JSON into the human-readable SELF-TEST REPORT block:
 
 ```
 SELF-TEST REPORT
@@ -161,7 +182,7 @@ If any level was skipped, mark it `NOT_RUN` with a reason, and set the final sta
 ## Golden rules
 
 1. Evidence over assumptions. If you didn't see the exit code / HTTP status / screenshot, it didn't happen.
-2. Deterministic assertions first (`assert` tool). Use LLM judgment only as `references/evidence.md` allows.
+2. Deterministic assertions first (`scripts/evidence assert`). Use your own judgment for narrative criteria only as `references/evidence.md` allows, and tag it `llm_judgment`. It never counts as a pass.
 3. No production access. `checkProductionUrl` rejects prod hostnames by default; do not override.
 4. One iteration = one change. Trace the failure, patch, rerun, note what changed.
 5. Distinguish PASS / FAIL / NOT_RUN / BLOCKED / UNKNOWN in every report you give the user.

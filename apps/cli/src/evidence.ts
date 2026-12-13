@@ -49,7 +49,8 @@ export const EVIDENCE_USAGE = `ai-self-test evidence <command> [--in <file>] [op
   parse-results  --parser ${PARSERS.join("|")} [--type unit|integration|api|e2e|custom]   raw output -> { cases }
   assert         assertion object, or array of them                  -> { passed, results }   (no snapshot_* kinds)
   report         { results, ac?, ticket?, evidence?, coverage?, notes?, timeline? } -> report  [--strict]
-  report-diff    { base: report, head: report }                      -> diff with has_regressions
+  report-diff    { base: report, head: report }, or --base <file> --head <file>  -> diff with has_regressions
+                 a file may hold the report itself or { report } (baseline_save history files)
   baseline-key   --ticket <KEY> [--branch <name>]                    -> { key }
 `;
 
@@ -94,7 +95,12 @@ const ScopeSchema = z.object({
   ticket_key: z.string().optional(),
 });
 
-const ReportDiffSchema = z.object({ base: ReportLikeSchema, head: ReportLikeSchema });
+// History files written by baseline_save wrap the report as { report, ... }; accept both shapes.
+const ReportOrWrapped = z.preprocess(
+  (v) => (v && typeof v === "object" && "report" in v && !("checks" in v) ? (v as { report: unknown }).report : v),
+  ReportLikeSchema,
+);
+const ReportDiffSchema = z.object({ base: ReportOrWrapped, head: ReportOrWrapped });
 
 /** Pure dispatcher: command + flags + raw input text -> exit code and JSON output. */
 export function runEvidence(cmd: string | undefined, flags: Flags, input: string): EvidenceResult {

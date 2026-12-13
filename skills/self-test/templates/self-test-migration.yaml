@@ -4,9 +4,9 @@ objective:
   - <schema change, e.g. "add status column to orders">
 
 invariants:
-  - `up` applies cleanly on fresh DB
-  - `down` reverts cleanly
-  - `up` after `down` produces the same schema as the first `up`
+  - '`up` applies cleanly on fresh DB'
+  - '`down` reverts cleanly'
+  - '`up` after `down` produces the same schema as the first `up`'
   - existing data preserved (row count unchanged pre/post)
   - default values backfilled where declared
   - indices / constraints present as declared

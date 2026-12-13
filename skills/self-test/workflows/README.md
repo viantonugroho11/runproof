@@ -1,6 +1,6 @@
 # Workflows
 
-Executable orchestration scripts an agent (or the planned standalone CLI, see `docs/roadmap.md` §5.1) can consume. Each workflow file is a YAML plan that expands into an ordered series of MCP tool calls with named outputs the next step can reference.
+Executable orchestration scripts an agent (or the planned standalone CLI, see `docs/roadmap.md` §5.1) can consume. Each workflow file is a YAML plan that expands into an ordered series of steps with named outputs the next step can reference. A step either executes something (`tool:`, an MCP tool) or interprets evidence (`script:`, a [`scripts/`](../scripts/README.md) command that runs locally and never touches the sandbox).
 
 ## Format
 
@@ -14,11 +14,12 @@ inputs:
     description: <one line>
 steps:
   - id: <step-id>
-    tool: <MCP tool name>
+    tool: <MCP tool name> # execute: one of tool / script
+    script: evidence <command> # interpret: args are sent as JSON on stdin
     args:
       <arg>: <literal-or-${ref}>
-    depends_on: [<step-id>, ...]     # optional
-    on_error: continue | fail        # default: fail
+    depends_on: [<step-id>, ...] # optional
+    on_error: continue | fail # default: fail
     capture:
       <var>: <json_path from result>
 final_report:
@@ -28,7 +29,7 @@ final_report:
 
 References use `${step_id.captured_var}`. `${*.x}` collects `x` from every step that captured it.
 
-The current MCP server doesn't execute workflows directly — the agent reads a workflow, walks it step by step, and issues the tool calls. The planned CLI will execute them autonomously.
+The MCP server doesn't execute workflows: the agent reads a workflow and walks it step by step. It issues each `tool:` step as an MCP call and runs each `script:` step in its own shell, e.g. `scripts/evidence report` with the step's `args` as stdin. A `script:` step whose command exits `1` has a failed verdict, which is a result, not an error. The planned CLI will execute them autonomously.
 
 ## Files
 

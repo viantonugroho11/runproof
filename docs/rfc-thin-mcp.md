@@ -13,12 +13,12 @@ inflate every agent's context.
 
 ## Target split
 
-| Layer | Owns | Never does |
-| --- | --- | --- |
-| **MCP server** (`apps/mcp-server`) | Sandbox lifecycle, running processes/services/tests/HTTP/browser/DB/Kafka, policy enforcement (command, network, filesystem, secrets, egress), recording raw evidence + timeline | Decide pass/fail, interpret tickets, pick scope, build reports |
-| **Evidence library** (`packages/evidence`, new) | Pure deterministic logic: assertions, AC extraction/matrix, ticket key ranking, scope matching, baseline diff, report composition | Any process, network or sandbox I/O |
-| **Skill scripts** (`skills/self-test/scripts`, new) | Thin CLIs over `packages/evidence`: read evidence JSON on stdin/file, write result JSON | Execute the code under test |
-| **SKILL.md** | Workflow and reasoning: what to run, how to read failures | — |
+| Layer                                               | Owns                                                                                                                                                                             | Never does                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **MCP server** (`apps/mcp-server`)                  | Sandbox lifecycle, running processes/services/tests/HTTP/browser/DB/Kafka, policy enforcement (command, network, filesystem, secrets, egress), recording raw evidence + timeline | Decide pass/fail, interpret tickets, pick scope, build reports |
+| **Evidence library** (`packages/evidence`, new)     | Pure deterministic logic: assertions, AC extraction/matrix, ticket key ranking, scope matching, baseline diff, report composition                                                | Any process, network or sandbox I/O                            |
+| **Skill scripts** (`skills/self-test/scripts`, new) | Thin CLIs over `packages/evidence`: read evidence JSON on stdin/file, write result JSON                                                                                          | Execute the code under test                                    |
+| **SKILL.md**                                        | Workflow and reasoning: what to run, how to read failures                                                                                                                        | —                                                              |
 
 Rule of thumb: **if it needs the sandbox or the outside world, it is MCP; if it
 only transforms evidence, it is a script.** Security policy checks stay in MCP
@@ -35,6 +35,7 @@ because they are enforcement, not judgment.
 `coverage_report`, `test_discover`
 
 Adjustments:
+
 - `test_run` / `test_run_batch`: keep output-format parsing (JUnit, Vitest,
   `go test -json`, TAP) as normalization; move flake classification and retry
   verdicts to `packages/evidence`. Return raw + normalized cases.
@@ -43,17 +44,17 @@ Adjustments:
 
 ### Move to scripts, deprecate MCP tool — 9
 
-| Tool | Logic moves to | Script | MCP wrapper in v0.5 |
-| --- | --- | --- | --- |
-| `assert` | `testing/assertions`, `testing/snapshot` | `scripts/assert` | delegates to library |
-| `file_assert` | `testing/assertions` | `scripts/assert --file` (reads via `command_run cat` or provided content) | delegates |
-| `report` | `testing/ac-matrix`, report builder | `scripts/report` | delegates |
-| `report_diff` | `diffReports` | `scripts/baseline diff` | delegates |
-| `baseline_save` | `ticketKey`, history layout | `scripts/baseline save` (git HEAD via caller) | delegates |
-| `ac_extract` | `extractAc` | `scripts/extract-ac` | delegates |
-| `ticket_detect` | `extractKeys`, `rankTickets` | `scripts/detect-ticket` (git data via `command_run`) | delegates |
-| `scope_from_changes` | `featureOf`, `matchTests` | `scripts/scope` (diff via `command_run git diff`) | delegates |
-| `project_detect` | classifier | `scripts/detect-project` | delegates |
+| Tool                 | Logic moves to                           | Script                                                                    | MCP wrapper in v0.5  |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------- | -------------------- |
+| `assert`             | `testing/assertions`, `testing/snapshot` | `scripts/assert`                                                          | delegates to library |
+| `file_assert`        | `testing/assertions`                     | `scripts/assert --file` (reads via `command_run cat` or provided content) | delegates            |
+| `report`             | `testing/ac-matrix`, report builder      | `scripts/report`                                                          | delegates            |
+| `report_diff`        | `diffReports`                            | `scripts/baseline diff`                                                   | delegates            |
+| `baseline_save`      | `ticketKey`, history layout              | `scripts/baseline save` (git HEAD via caller)                             | delegates            |
+| `ac_extract`         | `extractAc`                              | `scripts/extract-ac`                                                      | delegates            |
+| `ticket_detect`      | `extractKeys`, `rankTickets`             | `scripts/detect-ticket` (git data via `command_run`)                      | delegates            |
+| `scope_from_changes` | `featureOf`, `matchTests`                | `scripts/scope` (diff via `command_run git diff`)                         | delegates            |
+| `project_detect`     | classifier                               | `scripts/detect-project`                                                  | delegates            |
 
 ### Special cases
 
@@ -74,7 +75,7 @@ Result: **31 → 20 MCP tools** after v1.0.
 1. Each deprecated tool keeps its name and schema, but its handler calls
    `packages/evidence`, so behaviour stays the same.
 2. The tool description is prefixed `[DEPRECATED — removed in v1.0; use
-   skills/self-test/scripts/<x>]`, and the result carries
+skills/self-test/scripts/<x>]`, and the result carries
    `"deprecated": { "since": "0.5.0", "replacement": "scripts/<x>" }`.
 3. Env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1` in 0.5, `0` in 0.9, gone in
    1.0); `0` hides deprecated tools from `tools/list` and refuses calls to them.
@@ -93,7 +94,7 @@ Result: **31 → 20 MCP tools** after v1.0.
    (`ac-extract`, `ac-matrix`, `report`, `scope-from-changes`, `ticket-detect`,
    `baseline-ticket`).
 3. **Deprecate.** ✅ Done: the 11 tools are marked (description prefix + `deprecated` result metadata), and the flag is the env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1`). `assert` is deprecated for value kinds only: `snapshot_*` kinds read and write the sandbox workspace, so they are executor work and stay.
-4. **SKILL.md + workflows.** Rewrite flow: executor tools → scripts → report.
+4. **SKILL.md + workflows.** ✅ Done: SKILL.md, workflows (new `script:` step), playbooks, references and checklists use executor tools → `scripts/evidence` → report. No deprecated tool is referenced except in the deprecation notes.
    Update `references/tool-cookbook.md`, `evidence.md`, `reporting.md`.
 5. **CLI.** Stop importing mcp-server internals (`apps/cli/src/index.ts:7`);
    depend on `packages/evidence` + the executor's public API.

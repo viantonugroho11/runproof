@@ -10,11 +10,12 @@ You are done when ALL of the following are true:
 4. Every adversarial case in `adversarial_cases` was executed (may pass OR return the expected rejection — both count).
 5. The regression suite (as chosen per `regression-scope.md`) is green.
 6. No test in the run is `UNKNOWN`. No level is `NOT_RUN` unless the contract explicitly allows it and the report says so.
-7. The `report` tool's `status` field is `passed` or `partially_verified` — never `failed`.
+7. The `status` field from `scripts/evidence report` is `passed` or `partially_verified` — never `failed`.
 
 ## Bail conditions (stop early, hand back to human)
 
 Stop and escalate when:
+
 - A test failure appears to require prod credentials to reproduce.
 - The change is larger than the contract's scope — the contract needs revision by the user.
 - Repeated failures with no root cause identifiable after 3 hypothesis/fix iterations.

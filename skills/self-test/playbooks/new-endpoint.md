@@ -9,7 +9,7 @@ Copy `templates/self-test-endpoint.yaml`. Fill in the endpoint name, invariants,
 ## Steps
 
 1. **Detect**
-   - `project_detect { workspace }` — confirm framework, test runner.
+   - Read the manifests and run `test_discover { workspace }` — confirm framework, test runner.
    - Read the existing endpoint handlers to match style (routing, validation, error shape).
 
 2. **Sandbox up**
@@ -41,19 +41,24 @@ Copy `templates/self-test-endpoint.yaml`. Fill in the endpoint name, invariants,
    - Optional: `db_query` (or `command_run psql`) to confirm side effect.
 
 10. **API level — adversarial**
-   - Loop through the contract's `adversarial_cases`. One `http_request` + `assert` per.
+
+- Loop through the contract's `adversarial_cases`. One `http_request` + `scripts/evidence assert` per.
 
 11. **Regression scope**
-   - Grep for callers of the changed handler / helper. Run their tests.
+
+- Grep for callers of the changed handler / helper. Run their tests.
 
 12. **Report**
-   - `report { results, evidence, notes }`.
+
+- `scripts/evidence report` with `{ results, evidence, notes }`.
 
 13. **Teardown**
-   - `program_stop`, `service_stop`, `sandbox_destroy`.
+
+- `program_stop`, `service_stop`, `sandbox_destroy`.
 
 14. **Final message**
-   - Per `templates/report.md` and `references/output-style.md`.
+
+- Per `templates/report.md` and `references/output-style.md`.
 
 ## Gotchas
 

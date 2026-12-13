@@ -16,7 +16,7 @@ The MCP `db_query` primitive (planned, see docs/roadmap.md) is preferred. Until 
 command_run { command: "psql $TEST_DB -f seeds/orders.sql" }
 http_request { method: "POST", url: ".../orders", body: {...} }
 command_run { command: "psql $TEST_DB -c 'select count(*) from orders'" }
-assert { kind: "stdout_contains", actual: <stdout>, expected: "(1 row)" }
+scripts/evidence assert { kind: \"stdout_contains", actual: <stdout>, expected: "(1 row)" }
 ```
 
 ### Transactional rollback per test
@@ -43,6 +43,7 @@ command_run { command: "pnpm migrate up" }
 ## Failure evidence
 
 When a DB assertion fails, capture:
+
 - The failing SQL, verbatim.
 - The row count expected vs actual.
 - The relevant slice of the table (`SELECT * FROM orders WHERE ... LIMIT 5`).

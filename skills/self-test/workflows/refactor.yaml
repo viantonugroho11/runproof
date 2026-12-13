@@ -16,7 +16,7 @@ inputs:
 steps:
   - id: create
     tool: sandbox_create
-    args: { workspace: ${inputs.workspace} }
+    args: { workspace: "${inputs.workspace}" }
     capture: { sandbox_id: sandbox_id }
 
   - id: baseline
@@ -29,7 +29,7 @@ steps:
     capture: { pre: . }
 
   - id: assert_baseline_green
-    tool: assert
+    script: evidence assert
     args:
       kind: equals
       actual: ${baseline.pre.status}
@@ -58,14 +58,14 @@ steps:
     capture: { post: . }
 
   - id: assert_still_green
-    tool: assert
+    script: evidence assert
     args:
       kind: equals
       actual: ${after.post.status}
       expected: passed
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [assert_still_green]
     args:
       results:
@@ -74,11 +74,11 @@ steps:
         - ${after.post}
       notes: |
         Refactor: behavior preserved.
-        Baseline: ${baseline.pre.status}. Post: ${after.post.status}.
+        Baseline: "${baseline.pre.status}". Post: "${after.post.status}".
 
   - id: destroy
     tool: sandbox_destroy
     depends_on: [final]
-    args: { sandbox_id: ${create.sandbox_id} }
+    args: { sandbox_id: "${create.sandbox_id}" }
 
 final_report: ${final}

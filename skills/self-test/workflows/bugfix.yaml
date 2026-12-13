@@ -21,7 +21,7 @@ inputs:
 steps:
   - id: create
     tool: sandbox_create
-    args: { workspace: ${inputs.workspace} }
+    args: { workspace: "${inputs.workspace}" }
     capture: { sandbox_id: sandbox_id }
 
   - id: repro
@@ -49,7 +49,7 @@ steps:
     capture: { post_fix: . }
 
   - id: assert_now_passes
-    tool: assert
+    script: evidence assert
     args:
       kind: equals
       actual: ${verify.post_fix.status}
@@ -66,7 +66,7 @@ steps:
     capture: { regression: . }
 
   - id: final
-    tool: report
+    script: evidence report
     depends_on: [regression]
     args:
       results:
@@ -82,6 +82,6 @@ steps:
   - id: destroy
     tool: sandbox_destroy
     depends_on: [final]
-    args: { sandbox_id: ${create.sandbox_id} }
+    args: { sandbox_id: "${create.sandbox_id}" }
 
 final_report: ${final}

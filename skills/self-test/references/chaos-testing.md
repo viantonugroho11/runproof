@@ -12,16 +12,16 @@ Break a dependency on purpose and check the system degrades the way the spec say
 
 For each fault, state the oracle before injecting it. No oracle = no test.
 
-| Fault | Typical expected behavior |
-|-------|---------------------------|
-| Dependency down (stop service) | Typed error / 503, no 500 with stack trace, no hang |
-| Dependency slow (latency) | Request fails at configured timeout, not at client timeout |
-| Dependency flapping | Retries with backoff, bounded count, no retry storm |
-| Dependency returns 5xx / garbage | Circuit opens or fallback used; error logged once |
-| Recovery | After dependency returns, next request succeeds without app restart |
-| App restart mid-op | No partial write; job resumes or is safely re-run (idempotent) |
-| Disk full / read-only FS | Clear error, no corrupted file |
-| Clock skew | Token / TTL logic doesn't accept expired or reject valid |
+| Fault                            | Typical expected behavior                                           |
+| -------------------------------- | ------------------------------------------------------------------- |
+| Dependency down (stop service)   | Typed error / 503, no 500 with stack trace, no hang                 |
+| Dependency slow (latency)        | Request fails at configured timeout, not at client timeout          |
+| Dependency flapping              | Retries with backoff, bounded count, no retry storm                 |
+| Dependency returns 5xx / garbage | Circuit opens or fallback used; error logged once                   |
+| Recovery                         | After dependency returns, next request succeeds without app restart |
+| App restart mid-op               | No partial write; job resumes or is safely re-run (idempotent)      |
+| Disk full / read-only FS         | Clear error, no corrupted file                                      |
+| Clock skew                       | Token / TTL logic doesn't accept expired or reject valid            |
 
 ## Injecting faults in the sandbox
 

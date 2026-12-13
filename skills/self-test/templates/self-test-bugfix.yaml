@@ -15,7 +15,7 @@ test_levels:
   - unit
   - <api / integration / e2e as needed for reproducibility>
 
-regression_test_must_exist: true   # write a failing test FIRST, then fix
+regression_test_must_exist: true # write a failing test FIRST, then fix
 
 adversarial_cases:
   - the exact input that triggered the bug
