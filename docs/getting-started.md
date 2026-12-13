@@ -7,7 +7,7 @@
 - Optional: Docker for the docker runtime, Chromium for browser checks, Go for Go projects.
 
 ```bash
-git clone https://github.com/viantonugroho11/tools-qa.git runproof
+git clone https://github.com/viantonugroho11/runproof.git
 cd runproof
 corepack enable && pnpm install && pnpm build
 ```

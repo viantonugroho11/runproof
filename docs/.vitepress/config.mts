@@ -1,11 +1,11 @@
 import { defineConfig } from "vitepress";
 
-const repo = "https://github.com/viantonugroho11/tools-qa";
+const repo = "https://github.com/viantonugroho11/runproof";
 
 export default defineConfig({
   title: "runproof",
   description: "Execution-backed verification for AI coding agents.",
-  base: "/tools-qa/",
+  base: "/runproof/",
   cleanUrls: true,
   lastUpdated: true,
   head: [["meta", { name: "theme-color", content: "#6E56CF" }]],

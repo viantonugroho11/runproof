@@ -6,8 +6,8 @@
 
 The agent does not just claim its change works. It proves it: it runs the code, the tests, the services and the browser inside a policy-enforced sandbox, and reports only what the evidence supports.
 
-[![CI](https://github.com/viantonugroho11/tools-qa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/viantonugroho11/tools-qa/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/viantonugroho11/tools-qa?sort=semver)](https://github.com/viantonugroho11/tools-qa/releases)
+[![CI](https://github.com/viantonugroho11/runproof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/viantonugroho11/runproof/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/viantonugroho11/runproof?sort=semver)](https://github.com/viantonugroho11/runproof/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-stdio-6E56CF)
@@ -80,7 +80,7 @@ A typical run looks like this:
 - Optional: Docker for the docker runtime, Chromium for browser checks, Go for Go projects.
 
 ```bash
-git clone https://github.com/viantonugroho11/tools-qa.git runproof
+git clone https://github.com/viantonugroho11/runproof.git
 cd runproof
 corepack enable && pnpm install && pnpm build
 ```
@@ -183,7 +183,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: viantonugroho11/tools-qa@v0.4.0
+      - uses: viantonugroho11/runproof@v0.4.0
         with:
           contract: self-test.yaml
           comment-on-pr: "true"

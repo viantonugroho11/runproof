@@ -14,7 +14,7 @@ hero:
       link: /mcp-tools
     - theme: alt
       text: GitHub
-      link: https://github.com/viantonugroho11/tools-qa
+      link: https://github.com/viantonugroho11/runproof
 
 features:
   - title: MCP server executes
