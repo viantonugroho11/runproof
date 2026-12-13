@@ -2,7 +2,7 @@ import { z } from "zod";
 import fs from "node:fs/promises";
 import { getSandbox } from "../runtime/sandbox.js";
 import { resolveInWorkspace } from "../security/filesystem-policy.js";
-import { evaluate } from "../testing/assertions.js";
+import { evaluate } from "@ai-self-test/evidence";
 
 export const FileAssertInputSchema = z.object({
   sandbox_id: z.string(),

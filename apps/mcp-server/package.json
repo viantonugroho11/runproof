@@ -29,6 +29,7 @@
     "test:coverage": "vitest run tests/unit tests/integration --coverage"
   },
   "dependencies": {
+    "@ai-self-test/evidence": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.0.4",
     "playwright": "^1.48.2",
     "undici": "^6.20.1",

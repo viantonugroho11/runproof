@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { BrowserStepSchema } from "../tools/browser-run.js";
-import { PARSERS } from "../testing/parsers.js";
-import { AcItemSchema, TicketSchema, TicketSourceSchema } from "../testing/ac-matrix.js";
+import { BrowserStepSchema } from "../schemas/browser-step.js";
+import { PARSERS } from "@ai-self-test/evidence";
+import { AcItemSchema, TicketSchema, TicketSourceSchema } from "@ai-self-test/evidence";
 
 const Level = z.enum(["unit", "integration", "api", "e2e", "custom"]);
 const Method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);

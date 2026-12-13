@@ -8,14 +8,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm -r --filter './apps/*' build",
+    "build": "pnpm -r --filter \"./packages/*\" --filter \"./apps/*\" build",
     "dev": "pnpm --filter @ai-self-test/mcp-server dev",
-    "test": "pnpm --filter @ai-self-test/mcp-server test && pnpm --filter @ai-self-test/cli test",
+    "test": "pnpm --filter @ai-self-test/evidence test && pnpm --filter @ai-self-test/mcp-server test && pnpm --filter @ai-self-test/cli test",
     "test:integration": "pnpm --filter @ai-self-test/mcp-server test:integration",
     "test:e2e": "pnpm --filter @ai-self-test/mcp-server test:e2e",
-    "lint": "eslint apps/*/src apps/*/tests",
-    "format": "prettier --write \"apps/**/*.ts\"",
-    "format:check": "prettier --check \"apps/**/*.ts\"",
+    "lint": "eslint packages/*/src packages/*/tests apps/*/src apps/*/tests",
+    "format": "prettier --write \"{apps,packages}/**/*.ts\"",
+    "format:check": "prettier --check \"{apps,packages}/**/*.ts\"",
     "typecheck": "pnpm -r typecheck",
     "test:coverage": "pnpm --filter @ai-self-test/mcp-server test:coverage",
     "test:all": "pnpm test && pnpm test:integration && pnpm test:e2e"

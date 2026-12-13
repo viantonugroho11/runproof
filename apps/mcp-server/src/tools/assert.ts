@@ -1,4 +1,4 @@
-import { AssertionInputSchema, evaluate, type AssertionInput, type AssertionResult } from "../testing/assertions.js";
+import { AssertionInputSchema, evaluate, type AssertionInput, type AssertionResult } from "@ai-self-test/evidence";
 import { evaluateSnapshot } from "../testing/snapshot.js";
 import { getSandbox, findSandbox } from "../runtime/sandbox.js";
 import { record } from "../execution/timeline.js";

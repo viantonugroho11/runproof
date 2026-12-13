@@ -25,4 +25,4 @@ export { baselineSave, reportDiff, diffReports } from "./tools/baseline.js";
 export { contractRun } from "./tools/contract-run.js";
 export { loadContract, runContract, runContractFile, interpolate } from "./contract/runner.js";
 export { ContractSchema, type Contract, type Step } from "./contract/schema.js";
-export { parseResults, PARSERS, type ParserName } from "./testing/parsers.js";
+export { parseResults, PARSERS, type ParserName } from "@ai-self-test/evidence";
