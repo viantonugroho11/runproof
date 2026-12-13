@@ -12,24 +12,24 @@ Skip it for glue code, UI layout, and anything whose only oracle is "matches a s
 
 ## Pick a property, not an example
 
-| Pattern | Property |
-|---------|----------|
-| Round-trip | `decode(encode(x)) == x` |
-| Invariant | `sort(xs).length == xs.length`, output always sorted |
-| Idempotence | `f(f(x)) == f(x)` (normalize, dedupe, migrate) |
-| Oracle | `fast(x) == slowButObviouslyCorrect(x)` |
-| Metamorphic | `search(q + " ") == search(q)`; `total(items) == sum(total([i]))` |
-| No crash | any input either returns or throws a *typed* error, never 500 / panic |
+| Pattern     | Property                                                              |
+| ----------- | --------------------------------------------------------------------- |
+| Round-trip  | `decode(encode(x)) == x`                                              |
+| Invariant   | `sort(xs).length == xs.length`, output always sorted                  |
+| Idempotence | `f(f(x)) == f(x)` (normalize, dedupe, migrate)                        |
+| Oracle      | `fast(x) == slowButObviouslyCorrect(x)`                               |
+| Metamorphic | `search(q + " ") == search(q)`; `total(items) == sum(total([i]))`     |
+| No crash    | any input either returns or throws a _typed_ error, never 500 / panic |
 
 ## Libraries
 
-| Language | Library | Seed flag |
-|----------|---------|-----------|
-| TS / JS | `fast-check` | `fc.assert(prop, { seed, path })` |
-| Python | `hypothesis` | `--hypothesis-seed=<n>` |
-| Go | `testing/quick`, `pgregory.net/rapid` | `-rapid.seed=<n>` |
-| Java / Kotlin | `jqwik`, `kotest-property` | `@Property(seed = "<n>")` |
-| Rust | `proptest` | `PROPTEST_RNG_SEED` |
+| Language      | Library                               | Seed flag                         |
+| ------------- | ------------------------------------- | --------------------------------- |
+| TS / JS       | `fast-check`                          | `fc.assert(prop, { seed, path })` |
+| Python        | `hypothesis`                          | `--hypothesis-seed=<n>`           |
+| Go            | `testing/quick`, `pgregory.net/rapid` | `-rapid.seed=<n>`                 |
+| Java / Kotlin | `jqwik`, `kotest-property`            | `@Property(seed = "<n>")`         |
+| Rust          | `proptest`                            | `PROPTEST_RNG_SEED`               |
 
 Use whichever the project already has. Adding a new dev dependency is a scope change — ask first (see [scope-discipline.md](scope-discipline.md)).
 

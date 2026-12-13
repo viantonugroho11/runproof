@@ -16,7 +16,7 @@ inputs:
 steps:
   - id: create
     tool: sandbox_create
-    args: { workspace: ${inputs.workspace} }
+    args: { workspace: "${inputs.workspace}" }
     capture: { sandbox_id: sandbox_id }
 
   - id: baseline
@@ -74,11 +74,11 @@ steps:
         - ${after.post}
       notes: |
         Refactor: behavior preserved.
-        Baseline: ${baseline.pre.status}. Post: ${after.post.status}.
+        Baseline: "${baseline.pre.status}". Post: "${after.post.status}".
 
   - id: destroy
     tool: sandbox_destroy
     depends_on: [final]
-    args: { sandbox_id: ${create.sandbox_id} }
+    args: { sandbox_id: "${create.sandbox_id}" }
 
 final_report: ${final}

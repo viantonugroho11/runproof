@@ -39,4 +39,4 @@ Use when the task is "test X sometimes fails, figure out why".
 - The "fix" is a retry loop → see `references/anti-patterns.md` #2 and #7. Not acceptable.
 - The "fix" is `.skip` → not acceptable without a filed follow-up and the user's approval.
 - Race exposed by CI concurrency but not local — reproduce with the same parallelism setting.
-- Flake that only appears on ARM / Linux / …  environment matters; document.
+- Flake that only appears on ARM / Linux / … environment matters; document.

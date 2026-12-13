@@ -101,7 +101,7 @@ objective:
 invariants:
   - amount <= 0 returns 400 with error=amount_must_be_positive
 test_levels: [unit, api]
-regression_test_must_exist: true   # explicit — a failing-first test that proves the bug
+regression_test_must_exist: true # explicit — a failing-first test that proves the bug
 evidence_required: [failing test exists before fix, passes after fix, no other tests regressed]
 ```
 

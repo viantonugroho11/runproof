@@ -15,7 +15,7 @@ Scope: catch obvious regressions (a 100ms endpoint became a 5s endpoint). Not: l
 ```
 http_request { sandbox_id: <sb>, method: "GET", url: "http://localhost:3000/heavy" }
 # response includes duration_ms
-assert { kind: "http_status", actual: 200, expected: 200 }
+scripts/evidence assert { kind: \"http_status", actual: 200, expected: 200 }
 # soft threshold — report it, don't fail on it unless spec says
 ```
 

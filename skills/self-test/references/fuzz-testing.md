@@ -23,6 +23,7 @@ command_run {
 Alternatives: RESTler (stateful sequences), `st` for GraphQL, ZAP active scan for web. Target localhost only — the prod-host guard applies ([SKILL.md](../SKILL.md) rule 3).
 
 Checks that count as FAIL:
+
 - Any 5xx.
 - Response not matching the documented schema.
 - Status code not in the documented set (e.g. 200 on invalid body).
@@ -30,13 +31,13 @@ Checks that count as FAIL:
 
 ## Code-level fuzzing
 
-| Language | Tool |
-|----------|------|
-| Go | native `go test -fuzz=FuzzX -fuzztime=60s` |
-| Rust | `cargo fuzz` |
-| C / C++ | libFuzzer, AFL++ |
-| Python | `atheris` |
-| JS / TS | `jazzer.js`, or fast-check with `fc.string()` / `fc.uint8Array()` feeding the parser |
+| Language | Tool                                                                                 |
+| -------- | ------------------------------------------------------------------------------------ |
+| Go       | native `go test -fuzz=FuzzX -fuzztime=60s`                                           |
+| Rust     | `cargo fuzz`                                                                         |
+| C / C++  | libFuzzer, AFL++                                                                     |
+| Python   | `atheris`                                                                            |
+| JS / TS  | `jazzer.js`, or fast-check with `fc.string()` / `fc.uint8Array()` feeding the parser |
 
 Time-box every run (`-fuzztime`, `--max-examples`, `timeout_seconds`). Fuzzers run forever by default.
 

@@ -17,7 +17,7 @@ test_levels:
   - unit
   - integration
   - api
-  - e2e   # remove if not a user-journey feature
+  - e2e # remove if not a user-journey feature
 
 adversarial_cases:
   - empty input
@@ -31,4 +31,4 @@ evidence_required:
   - exit code
   - HTTP status
   - assertion result
-  - browser screenshot   # if e2e
+  - browser screenshot # if e2e

@@ -29,11 +29,11 @@ Final status  <PASS | PARTIALLY_VERIFIED | FAIL>
 
 Copy from `report.ac_matrix`. Every AC gets a row, including the ones nothing covers.
 
-| AC | Criterion | Covered by | Status |
-| --- | --- | --- | --- |
-| AC-1 | <criterion> | `<result id>` / `<result id>::<case name>` | passed |
-| AC-2 | <criterion> | — | manual — <reason> |
-| AC-3 | <criterion> | — | **not_covered** |
+| AC   | Criterion   | Covered by                                 | Status            |
+| ---- | ----------- | ------------------------------------------ | ----------------- |
+| AC-1 | <criterion> | `<result id>` / `<result id>::<case name>` | passed            |
+| AC-2 | <criterion> | —                                          | manual — <reason> |
+| AC-3 | <criterion> | —                                          | **not_covered**   |
 
 ### Failures
 

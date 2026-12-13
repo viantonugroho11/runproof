@@ -13,6 +13,7 @@ For any change touching auth, authorization, input handling, or secrets, run the
 ## Authorization / IDOR
 
 For every resource endpoint (`GET /orders/:id`, `PATCH /orders/:id`):
+
 - User A cannot read/write User B's resources.
 - Admin cannot escalate silently (audit log the action).
 - URL parameter tampering (`/orders/1` when the token is for User B) → 403 or 404.
@@ -60,12 +61,12 @@ For every resource endpoint (`GET /orders/:id`, `PATCH /orders/:id`):
 
 ```
 http_request { ..., headers: { Authorization: "Bearer <bogus>" } }
-assert       { kind: "http_status", actual: <status>, expected: 401 }
+scripts/evidence assert       { kind: \"http_status", actual: <status>, expected: 401 }
 ```
 
 ```
 http_request { ..., url: "http://localhost:3000/orders/<other-user-id>" }
-assert       { kind: "http_status", actual: <status>, expected: 403 }
+scripts/evidence assert       { kind: \"http_status", actual: <status>, expected: 403 }
 ```
 
 ## Reporting

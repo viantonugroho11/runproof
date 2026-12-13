@@ -17,11 +17,13 @@ Some tests fail sometimes and pass sometimes. That's not "sometimes it works" â€
 ## Handling
 
 Do NOT:
+
 - Loop `test_run` until it passes.
 - Add sleep-based retries in the code to "smooth over" the race.
 - Delete or `.skip` the test to make CI green.
 
 Do:
+
 - Seed randomness (`--seed`, `SEED=1`, `PYTHONHASHSEED=0`).
 - Freeze the clock (`vi.useFakeTimers()`, `time.freeze()`, Sinon).
 - Replace `Promise.race` with explicit ordering.
@@ -32,6 +34,7 @@ Do:
 A test that failed once and passed once is `UNKNOWN` in the report. Not PASS.
 
 If confirmed flaky:
+
 ```
 FlakyTest    FLAKY 3/5 pass rate â€” quarantined at src/foo.test.ts:12
 ```

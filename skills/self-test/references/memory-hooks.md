@@ -10,6 +10,7 @@ Some knowledge earned during a run is worth keeping across sessions. Most is not
 - **Reference to external doc.** "Load test dashboards live at grafana.internal/d/api-latency."
 
 Structure the entry:
+
 - Lead with the rule/fact.
 - Add a `Why:` line — the reason (past incident, strong preference).
 - Add a `How to apply:` line — when this kicks in.
@@ -32,6 +33,7 @@ If the user says "remember X", save X, even if you'd normally skip. If they say 
 ## Post-run habit
 
 After a green run, ask yourself:
+
 - Did the run reveal a hidden constraint the next agent should know? Save it.
 - Did the run confirm a non-obvious approach worked? Save it.
 - Nothing surprising? Save nothing.

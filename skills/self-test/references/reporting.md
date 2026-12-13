@@ -41,15 +41,16 @@ Final status  FAIL
 
 ## Status matrix
 
-| Signal | Report as |
-| --- | --- |
-| Test ran and passed | `PASS` |
-| Test ran and failed | `FAIL` |
+| Signal                                                      | Report as |
+| ----------------------------------------------------------- | --------- |
+| Test ran and passed                                         | `PASS`    |
+| Test ran and failed                                         | `FAIL`    |
 | Test should have run but couldn't (missing tool/dep/policy) | `NOT_RUN` |
-| Test blocked by dependency failure (DB won't start) | `BLOCKED` |
-| Evidence ambiguous (truncated output, no exit code) | `UNKNOWN` |
+| Test blocked by dependency failure (DB won't start)         | `BLOCKED` |
+| Evidence ambiguous (truncated output, no exit code)         | `UNKNOWN` |
 
 Final status:
+
 - All `PASS` → `PASS`.
 - Any `FAIL` → `FAIL`.
 - Any `NOT_RUN | BLOCKED | UNKNOWN` and no `FAIL` → `PARTIALLY_VERIFIED`.
@@ -66,7 +67,7 @@ When explaining a failure, cite the shortest decisive line + file:line reference
 
 ## Prohibited phrases
 
-- "Tests passed" — without a `report` result in hand.
+- "Tests passed" — without a `scripts/evidence report` result in hand.
 - "Should work now" — the whole point of this skill is to know, not to guess.
 - "Verified" for a level that returned `NOT_RUN`.
 - "Fixed" for a bug without a failing-then-passing test.

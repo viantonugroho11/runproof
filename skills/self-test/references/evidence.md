@@ -7,7 +7,7 @@ Every execution produces evidence — reason from that, not from what you expect
 - Exit code (from `command_run` / `test_run`).
 - Stdout / stderr (truncated to 200 KB by default).
 - HTTP status + response body (from `http_request`).
-- Assertion result object (from `assert`).
+- Assertion result object (from `scripts/evidence assert`).
 - Browser screenshot (from `browser_run`).
 - Browser console messages / network errors.
 - Playwright trace (`trace: true`).
@@ -15,7 +15,7 @@ Every execution produces evidence — reason from that, not from what you expect
 
 ## Deterministic first
 
-Use `assert` for anything with a well-defined comparison: equals, contains, regex, http_status, json_path, json_schema, exit_code, stdout_contains. This is a pure function — no LLM, no I/O, no ambiguity.
+Use `scripts/evidence assert` for anything with a well-defined comparison: equals, contains, regex, http_status, json_path, json_schema, exit_code, stdout_contains. This is a pure function — no LLM, no I/O, no ambiguity.
 
 ## LLM evaluation
 
@@ -26,9 +26,9 @@ Reserve LLM judgment for semantic questions where no deterministic check exists 
 Some AC are about wording or clarity ("the error message tells the user what to do"). For those only:
 
 1. Capture the actual text with a real check first (`browser_run` screenshot + `assert_visible`, `http_request` body, a unit test's snapshot). That check goes in `covered_by`.
-2. Run `semantic_evaluate { criterion, actual }` on the captured text, and put the verdict on the AC as `llm_judgment: { verdict, explanation }`.
+2. Judge the captured text against the criterion yourself, and put the verdict on the AC as `llm_judgment: { verdict, explanation }`.
 
-`report` treats it as a second opinion, never as evidence:
+`scripts/evidence report` treats it as a second opinion, never as evidence:
 
 - No `covered_by` and only a judgment → `manual` (needs a check or human sign-off), even when the verdict is `pass`.
 - Checks passed but the verdict is `fail` / `unclear` → `unknown`, with the explanation.

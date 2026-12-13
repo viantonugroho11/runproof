@@ -14,12 +14,12 @@ inputs:
     description: <one line>
 steps:
   - id: <step-id>
-    tool: <MCP tool name>            # execute: one of tool / script
-    script: evidence <command>       # interpret: args are sent as JSON on stdin
+    tool: <MCP tool name> # execute: one of tool / script
+    script: evidence <command> # interpret: args are sent as JSON on stdin
     args:
       <arg>: <literal-or-${ref}>
-    depends_on: [<step-id>, ...]     # optional
-    on_error: continue | fail        # default: fail
+    depends_on: [<step-id>, ...] # optional
+    on_error: continue | fail # default: fail
     capture:
       <var>: <json_path from result>
 final_report:

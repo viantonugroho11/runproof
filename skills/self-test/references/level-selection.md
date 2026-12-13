@@ -29,19 +29,19 @@ Always include `static` (typecheck + lint) unless the language has none.
 
 ## Worked examples
 
-| Change | Levels |
-| --- | --- |
-| Rename a local variable | static |
-| Add a log line | static |
-| Fix off-by-one in `paginate()` | static + unit |
-| New pure formatter `formatCurrency()` | static + unit |
-| Add index to `orders.user_id` | static + integration (migration up/down) |
-| Add repository method `findByUserId()` | static + unit + integration |
-| Add `POST /orders` endpoint | static + unit + integration + api |
-| Add error toast in the UI | static + unit + e2e (visual) |
-| Refactor auth middleware | static + unit + integration + api + e2e (login journey) |
-| Change checkout success page copy | static + e2e (assert_text) |
-| Bump lodash minor | static + unit + full regression |
+| Change                                 | Levels                                                  |
+| -------------------------------------- | ------------------------------------------------------- |
+| Rename a local variable                | static                                                  |
+| Add a log line                         | static                                                  |
+| Fix off-by-one in `paginate()`         | static + unit                                           |
+| New pure formatter `formatCurrency()`  | static + unit                                           |
+| Add index to `orders.user_id`          | static + integration (migration up/down)                |
+| Add repository method `findByUserId()` | static + unit + integration                             |
+| Add `POST /orders` endpoint            | static + unit + integration + api                       |
+| Add error toast in the UI              | static + unit + e2e (visual)                            |
+| Refactor auth middleware               | static + unit + integration + api + e2e (login journey) |
+| Change checkout success page copy      | static + e2e (assert_text)                              |
+| Bump lodash minor                      | static + unit + full regression                         |
 
 ## Explicit exclusions
 

@@ -12,13 +12,13 @@ Optional gate. Expensive — scope it to changed files only.
 
 ## Tools
 
-| Language | Tool | Scope to diff |
-|----------|------|---------------|
-| TS / JS | Stryker | `--mutate "src/changed.ts"` or `--incremental` |
-| Python | mutmut, cosmic-ray | `--paths-to-mutate` |
-| Java | PIT | `-DtargetClasses`, `withHistory` |
-| Go | go-mutesting, gremlins | package path |
-| Rust | cargo-mutants | `--file` |
+| Language | Tool                   | Scope to diff                                  |
+| -------- | ---------------------- | ---------------------------------------------- |
+| TS / JS  | Stryker                | `--mutate "src/changed.ts"` or `--incremental` |
+| Python   | mutmut, cosmic-ray     | `--paths-to-mutate`                            |
+| Java     | PIT                    | `-DtargetClasses`, `withHistory`               |
+| Go       | go-mutesting, gremlins | package path                                   |
+| Rust     | cargo-mutants          | `--file`                                       |
 
 ```
 command_run {

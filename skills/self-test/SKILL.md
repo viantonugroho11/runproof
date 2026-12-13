@@ -13,6 +13,7 @@ Two halves, never mixed:
 - **This skill + `scripts/evidence`: interpret.** You reason about the evidence. The scripts turn it into deterministic verdicts: assertions, AC matrix, final report, regressions.
 
 Never confuse:
+
 - `PASS` — a real execution completed and its assertions succeeded.
 - `FAIL` — a real execution completed and its assertions failed.
 - `NOT_RUN` — the check should have run but couldn't (missing tool, missing dep, blocked by policy).
@@ -40,16 +41,16 @@ The MCP server never reasons about correctness. It only executes and returns evi
 
 Run [`scripts/evidence`](scripts/README.md) in your own shell (not through `command_run`). It reads JSON or raw output and writes JSON. It runs nothing, opens no network and touches no sandbox, so the same evidence always gives the same verdict.
 
-| Need | Command |
-| --- | --- |
-| Acceptance criteria from ticket text | `scripts/evidence extract-ac [--format storage\|adf]` |
-| Which ticket this change is for | `scripts/evidence detect-ticket` |
-| Tests related to the diff | `scripts/evidence scope` |
-| Per-case results from saved runner output | `scripts/evidence parse-results --parser <name>` |
-| Value assertions (status, body, JSON path, schema) | `scripts/evidence assert` |
-| Final verdict + AC matrix | `scripts/evidence report [--strict]` |
-| Regressions against a saved run | `scripts/evidence report-diff --base <file> --head <file>` |
-| Baseline file name for a ticket | `scripts/evidence baseline-key --ticket <KEY> --branch <name>` |
+| Need                                               | Command                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| Acceptance criteria from ticket text               | `scripts/evidence extract-ac [--format storage\|adf]`          |
+| Which ticket this change is for                    | `scripts/evidence detect-ticket`                               |
+| Tests related to the diff                          | `scripts/evidence scope`                                       |
+| Per-case results from saved runner output          | `scripts/evidence parse-results --parser <name>`               |
+| Value assertions (status, body, JSON path, schema) | `scripts/evidence assert`                                      |
+| Final verdict + AC matrix                          | `scripts/evidence report [--strict]`                           |
+| Regressions against a saved run                    | `scripts/evidence report-diff --base <file> --head <file>`     |
+| Baseline file name for a ticket                    | `scripts/evidence baseline-key --ticket <KEY> --branch <name>` |
 
 Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `scripts/evidence help` prints every input shape.
 
@@ -60,6 +61,7 @@ Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `scripts/evidence hel
 If the task references a ticket (Jira URL, a key like `MM-2527`, or "self-test this ticket"), or the branch name carries a key, follow [`playbooks/ticket.md`](playbooks/ticket.md) first. It sets the scope and the acceptance criteria the report must answer.
 
 Before writing any test:
+
 1. Read the project's manifests and scripts (`package.json`, `go.mod`, `pyproject.toml`, `Makefile`, `docker-compose.yml`) and run `test_discover` to find the test files and framework. Decide the languages, test frameworks, Docker use and existing scripts from that.
 2. Read the changed files and any tests that already cover them.
 3. Read CI config (`.github/workflows`, etc.) — mirror what CI does; don't invent new frameworks.
@@ -69,6 +71,7 @@ Do not invent test infrastructure. If the project uses `vitest`, use `vitest`. I
 ## Phase 2 — Build a test contract
 
 Load `references/test-strategy.md`. Write (mentally, or as a YAML file for complex changes) a contract listing:
+
 - Expected behavior — what SHOULD happen for correct input?
 - Invariants — what must always be true (e.g. amount > 0, HTTP 201 on success)?
 - Edge cases — empty, null, zero, negative, max, unicode.
@@ -79,11 +82,11 @@ Load `references/test-strategy.md`. Write (mentally, or as a YAML file for compl
 
 Match your change to the pattern:
 
-| Change kind | Levels |
-| --- | --- |
-| Pure helper / formatter | static + unit |
-| Data-access / repository | static + unit + integration |
-| New API endpoint | static + unit + integration + api |
+| Change kind                           | Levels                                  |
+| ------------------------------------- | --------------------------------------- |
+| Pure helper / formatter               | static + unit                           |
+| Data-access / repository              | static + unit + integration             |
+| New API endpoint                      | static + unit + integration + api       |
 | Auth / checkout / payment / dashboard | static + unit + integration + api + e2e |
 
 See `references/e2e-testing.md` for when E2E is mandatory. Never mark an e2e-required flow as complete without running the browser test.
