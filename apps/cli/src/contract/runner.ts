@@ -4,22 +4,8 @@ import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { parse as parseYaml } from "yaml";
 import { ContractSchema, type Contract, type Step } from "./schema.js";
-import type { ServerConfig } from "../config/config.js";
-import type { TestType } from "@ai-self-test/evidence";
-import type { ReportResult } from "../tools/report.js";
-import { sandboxCreate } from "../tools/sandbox-create.js";
-import { sandboxDestroy } from "../tools/sandbox-destroy.js";
-import { commandRun } from "../tools/command-run.js";
-import { testRun } from "../tools/test-run.js";
-import { httpRequest } from "../tools/http-request.js";
-import { assertTool, assertAny } from "../tools/assert.js";
-import { fileAssert } from "../tools/file-assert.js";
-import { serviceStart, serviceStop } from "../tools/service-start.js";
-import { programRun, programStop } from "../tools/program-run.js";
-import { browserRun } from "../tools/browser-run.js";
-import { logSearch } from "../tools/log-search.js";
-import { report } from "../tools/report.js";
-import { evaluate } from "@ai-self-test/evidence";
+import { buildReport, evaluate, type ReportResult, type TestType } from "@ai-self-test/evidence";
+import type { Executor } from "./executor.js";
 
 type Evidence = { kind: string; data: unknown; timestamp: string };
 
@@ -79,6 +65,11 @@ export function interpolate(
   return value;
 }
 
+/** Env values come from YAML or `--var`, so they may be numbers; tools take strings. */
+function strEnv(env: Record<string, unknown> | undefined): Record<string, string> | undefined {
+  return env && Object.fromEntries(Object.entries(env).map(([k, v]) => [k, typeof v === "string" ? v : String(v)]));
+}
+
 function mkResult(
   step: Step,
   fallbackType: TestType,
@@ -106,10 +97,14 @@ export interface ContractRunOptions {
   onStep?: (index: number, step: Step, outcome: string) => void;
 }
 
+/**
+ * Execute a contract. Every side effect is an MCP tool call on `exec` (the server owns the
+ * sandbox and its policies); judging the results happens here with @ai-self-test/evidence.
+ */
 export async function runContract(
   contract: Contract,
   contractDir: string,
-  cfg: ServerConfig,
+  exec: Executor,
   opts: ContractRunOptions = {},
 ) {
   const workspace =
@@ -120,16 +115,13 @@ export async function runContract(
         : path.resolve(contractDir, contract.workspace)
       : contractDir);
 
-  const sb = await sandboxCreate(
-    {
-      workspace,
-      runtime: contract.runtime,
-      network: contract.network,
-      allowHosts: contract.allow_hosts,
-      ports: contract.ports,
-    },
-    cfg,
-  );
+  const sb = await exec.call<{ sandbox_id: string; artifacts_dir?: string }>("sandbox_create", {
+    workspace,
+    runtime: contract.runtime,
+    network: contract.network,
+    allowHosts: contract.allow_hosts,
+    ports: contract.ports,
+  });
   const sid = sb.sandbox_id;
   const results: ReportResult[] = [];
   const evidence: Evidence[] = [];
@@ -173,9 +165,9 @@ export async function runContract(
     }
   } finally {
     for (const pid of startedProcs.reverse())
-      await programStop({ sandbox_id: sid, process_id: pid }).catch(() => undefined);
+      await exec.call("program_stop", { sandbox_id: sid, process_id: pid }).catch(() => undefined);
     for (const svc of startedServices.reverse())
-      await serviceStop({ sandbox_id: sid, name: svc }).catch(() => undefined);
+      await exec.call("service_stop", { sandbox_id: sid, name: svc }).catch(() => undefined);
   }
 
   // Declared-but-unexercised levels are reported, never silently assumed to pass.
@@ -192,19 +184,23 @@ export async function runContract(
 
   const ac = contract.ac ? acFromSteps(contract, results, stepResults, executed) : undefined;
   const ticket = contract.ticket ? { ...contract.ticket, sources: contract.sources } : undefined;
-  const finalReport = report({ results, evidence, sandbox_id: sid, notes: contract.name, ticket, ac });
-  await sandboxDestroy({ sandbox_id: sid }).catch(() => undefined);
+  const timeline = await exec
+    .call<{ events?: unknown }>("timeline_get", { sandbox_id: sid })
+    .then((t) => t.events)
+    .catch(() => undefined);
+  const finalReport = buildReport({ results, evidence, timeline, notes: contract.name, ticket, ac });
+  await exec.call("sandbox_destroy", { sandbox_id: sid }).catch(() => undefined);
   return { ...finalReport, contract: contract.name, sandbox_id: sid, artifacts_dir: sb.artifacts_dir };
 
   async function executeStep(step: Step, i: number): Promise<void> {
     const label = `step ${i + 1}`;
     switch (step.kind) {
       case "command": {
-        const r = await commandRun({
+        const r = await exec.call<{ exit_code: number; stderr: string }>("command_run", {
           sandbox_id: sid,
           command: step.command,
           cwd: step.cwd,
-          env: step.env,
+          env: strEnv(step.env),
           timeout_seconds: step.timeout_seconds,
         });
         ev("command", r);
@@ -220,12 +216,12 @@ export async function runContract(
         return;
       }
       case "test": {
-        const r = await testRun({
+        const r = await exec.call("test_run", {
           sandbox_id: sid,
           type: step.type,
           command: step.command,
           cwd: step.cwd,
-          env: step.env,
+          env: strEnv(step.env),
           timeout_seconds: step.timeout_seconds,
           name: step.name,
           runs: step.runs,
@@ -238,7 +234,7 @@ export async function runContract(
         return;
       }
       case "http": {
-        const r = (await httpRequest({
+        const r = (await exec.call("http_request", {
           sandbox_id: sid,
           method: step.method,
           url: step.url,
@@ -268,7 +264,7 @@ export async function runContract(
         if (r.error) problems.push(`request failed: ${r.error}`);
         else {
           if (expect.status !== undefined) {
-            const a = assertTool({ sandbox_id: sid, kind: "http_status", actual: r.status, expected: expect.status });
+            const a = evaluate({ kind: "http_status", actual: r.status, expected: expect.status });
             if (!a.passed) problems.push(a.message);
           }
           for (const [p, want] of Object.entries(expect.json_path ?? {})) {
@@ -301,8 +297,7 @@ export async function runContract(
         return;
       }
       case "assert": {
-        const a = assertTool({
-          sandbox_id: sid,
+        const a = evaluate({
           kind: step.assert_kind,
           actual: step.actual,
           expected: step.expected,
@@ -314,27 +309,22 @@ export async function runContract(
         return;
       }
       case "snapshot": {
-        const a = await assertAny({
+        // Snapshots read and write the sandbox workspace, so they stay an executor call.
+        const a = await exec.call<{ passed: boolean; message: string; diff?: string }>("assert", {
           sandbox_id: sid,
           kind: step.update ? "snapshot_update" : "snapshot_matches",
           name: step.snapshot,
           actual: step.actual,
         });
         ev("snapshot", a);
-        const diff = (a as { diff?: string }).diff;
+        const diff = a.diff;
         results.push(
           mkResult(step, "custom", `snapshot ${step.snapshot}`, a.passed, [diff ? `${a.message}\n${diff}` : a.message]),
         );
         return;
       }
       case "file_assert": {
-        const a = await fileAssert({
-          sandbox_id: sid,
-          path: step.path,
-          kind: step.file_kind,
-          expected: step.expected,
-          schema: step.schema,
-        });
+        const a = await fileCheck(workspace, step.path, step.file_kind, step.expected, step.schema);
         ev("file_assert", a);
         results.push(mkResult(step, "custom", `file ${step.file_kind} ${step.path}`, a.passed, [a.message]));
         return;
@@ -342,14 +332,14 @@ export async function runContract(
       case "service_start": {
         const name = step.service ?? step.name;
         if (!name) throw new Error(`${label}: service_start needs service or name`);
-        const r = await serviceStart({
+        const r = await exec.call("service_start", {
           sandbox_id: sid,
           name,
           kind: step.type,
           command: step.command,
           image: step.image,
           ports: step.ports,
-          env: step.env,
+          env: strEnv(step.env),
           composeFile: step.compose_file,
           composeService: step.compose_service,
           healthcheck: step.healthcheck,
@@ -363,17 +353,17 @@ export async function runContract(
       case "service_stop": {
         const name = step.service ?? step.name;
         if (!name) throw new Error(`${label}: service_stop needs service or name`);
-        await serviceStop({ sandbox_id: sid, name });
+        await exec.call("service_stop", { sandbox_id: sid, name });
         return;
       }
       case "program_start": {
-        const p = await programRun({
+        const p = await exec.call<{ process_id: string }>("program_run", {
           sandbox_id: sid,
           command: step.command,
           port: step.port,
           healthcheck: step.healthcheck,
           cwd: step.cwd,
-          env: step.env,
+          env: strEnv(step.env),
           timeout_seconds: step.timeout_seconds,
         });
         startedProcs.push(p.process_id);
@@ -388,13 +378,18 @@ export async function runContract(
             ? (getPath(saved, `${step.ref}.process_id`) as string | undefined)
             : startedProcs[startedProcs.length - 1]);
         if (!pid) throw new Error(`${label}: program_stop could not resolve a process id`);
-        await programStop({ sandbox_id: sid, process_id: pid });
+        await exec.call("program_stop", { sandbox_id: sid, process_id: pid });
         const idx = startedProcs.indexOf(pid);
         if (idx >= 0) startedProcs.splice(idx, 1);
         return;
       }
       case "browser": {
-        const r = await browserRun({
+        const r = await exec.call<{
+          status: string;
+          steps: Array<{ status: string; message?: string }>;
+          artifacts?: Array<{ name: string; path: string; contentType?: string; sizeBytes?: number }>;
+          reason?: unknown;
+        }>("browser_run", {
           sandbox_id: sid,
           base_url: step.base_url,
           steps: step.steps,
@@ -417,14 +412,14 @@ export async function runContract(
                 : r.status === "blocked"
                   ? "blocked"
                   : "not_run",
-            [failed?.message ?? ("reason" in r ? String(r.reason) : r.status)],
+            [failed?.message ?? (r.reason !== undefined ? String(r.reason) : r.status)],
             { artifacts: r.artifacts },
           ),
         );
         return;
       }
       case "log_search": {
-        const r = await logSearch({
+        const r = await exec.call<{ matchCount: number }>("log_search", {
           sandbox_id: sid,
           service: step.service,
           pattern: step.pattern,
@@ -452,9 +447,41 @@ export async function runContract(
   }
 }
 
-export async function runContractFile(file: string, cfg: ServerConfig, opts: ContractRunOptions = {}) {
+export async function runContractFile(file: string, exec: Executor, opts: ContractRunOptions = {}) {
   const { contract, dir } = await loadContract(file);
-  return runContract(contract, dir, cfg, opts);
+  return runContract(contract, dir, exec, opts);
+}
+
+/**
+ * `file_assert` contract step. The workspace is a host directory (also for the docker
+ * runtime, which mounts it), so the file is read here, confined to the workspace.
+ */
+export async function fileCheck(
+  workspace: string,
+  rel: string,
+  kind: "exists" | "not_exists" | "equals" | "contains" | "matches" | "json_schema",
+  expected?: string,
+  schema?: unknown,
+): Promise<{ passed: boolean; message: string }> {
+  const root = await fs.realpath(workspace);
+  const abs = path.resolve(root, rel);
+  const real = await fs.realpath(abs).catch(() => abs);
+  const inside = (p: string) => p === root || p.startsWith(root + path.sep);
+  if (!inside(abs) || !inside(real)) return { passed: false, message: `path denied: ${rel} is outside the workspace` };
+  const exists = await fs
+    .access(abs)
+    .then(() => true)
+    .catch(() => false);
+  if (kind === "exists") return { passed: exists, message: exists ? "exists" : "missing" };
+  if (kind === "not_exists") return { passed: !exists, message: !exists ? "absent" : "exists but expected absent" };
+  if (!exists) return { passed: false, message: `file not found: ${rel}` };
+  const content = await fs.readFile(abs, "utf8");
+  if (kind !== "json_schema") return evaluate({ kind, actual: content, expected });
+  try {
+    return evaluate({ kind: "json_schema", actual: JSON.parse(content), schema });
+  } catch (err) {
+    return { passed: false, message: `invalid JSON: ${err instanceof Error ? err.message : err}` };
+  }
 }
 
 /**

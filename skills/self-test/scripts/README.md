@@ -19,7 +19,7 @@ Exit codes: `0` ok, `1` the verdict failed (`report`, `assert`), `2` bad input (
 | `assert`                                                      | an assertion, or an array of them                                                               | `{ passed, results }`                       | `assert` (all kinds except `snapshot_*`) |
 | `report [--strict]`                                           | `{ results, ac?, ticket?, evidence?, coverage?, notes?, timeline? }`                            | final report                                | `report`                                 |
 | `report-diff`                                                 | `{ base, head }` (two reports)                                                                  | diff with `has_regressions`                 | `report_diff`                            |
-| `baseline-key --ticket <KEY> [--branch <name>]`               | —                                                                                               | `{ key }`                                   | key naming in `baseline_save`            |
+| `baseline-key --ticket <KEY> [--branch <name>]`               | —                                                                                               | `{ key }`                                   | key naming of `.sandbox/history/` files  |
 
 Collect the raw inputs with executor tools. For example, run `command_run` with
 `git diff --name-status <base>...HEAD` to get the changed files, and with `git branch --show-current`

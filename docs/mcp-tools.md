@@ -10,37 +10,27 @@ Every call goes through `callTool`, which does three things:
 
 ## Tools
 
-> **Deprecated since 0.5.0, removed in 1.0.0:** `assert` (value kinds; `snapshot_*` stay), `file_assert`, `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `semantic_evaluate`, `contract_run`. These tools interpret evidence instead of executing anything, which is the Skill's job. They still work unchanged. Their descriptions start with `[DEPRECATED …]`, and every object result carries `deprecated: { since, removed_in, replacement }`. Set `AI_SELF_TEST_LEGACY_TOOLS=0` to hide them now. See [Deprecated tools](#deprecated-tools) and [docs/rfc-thin-mcp.md](rfc-thin-mcp.md).
+> The server only executes. Tools that interpreted evidence were removed; see [Removed tools](#removed-tools).
 
-| Tool | Purpose |
-| --- | --- |
-| `project_detect` | Detect languages, test frameworks, infra, and scripts in a workspace. |
-| `ticket_detect` | Find the ticket key for the change. Sources in priority order: `hints` (Jira URL / chat text) > git branch > last commit > open PR (`gh`) > commits in `base_ref..HEAD`. Returns `key`, `confidence` (`high`/`medium`/`low`/`none`), `candidates`, and a `question` to ask the user when ambiguous. `project_keys` (or `AI_SELF_TEST_TICKET_PROJECTS`) restricts projects. |
-| `scope_from_changes` | Scope a self-test from the git diff (merge-base with `base_ref`, default `origin/main` then `main`, plus uncommitted and untracked files). Returns `changed_files`, `features`, `suggested_tests` with `reasons` (`changed`, `co-located`, `same feature`, `ticket key in path`, `keyword in path`), `suggested_commands` with `parser`, and `ui_touched`. Runs nothing. |
-| `ac_extract` | Extract acceptance criteria from text the agent already fetched (`format`: `markdown`, Confluence `storage`, or `adf`). Under an "Acceptance Criteria" heading it reads Given/When/Then blocks, checklists, bullet/numbered lists and tables. Without that heading it reads only GWT and checklists. Returns `items[]` (`AC-n`, `kind`, `criterion`, `raw`) with stable ids, plus the `unparsed_sections` it could not classify. No network. |
-| `test_discover` | Enumerate test files for the detected (or given) framework, plus a filter example. |
-| `sandbox_create` | Create a sandbox. Inputs: `runtime`, `network`, `allowHosts` (wildcards and presets), `ports` (docker), `cache`, `egressProxy`, `timeoutSeconds`. Returns `sandbox_id`, `egress_proxy`, `artifacts_dir`. |
-| `sandbox_destroy` | Stop services, programs, container and proxy. Returns `egress_denials`. |
-| `command_run` | Run a shell command (policy, timeout, workspace-confined `cwd`, scrubbed env, redacted output). |
-| `program_run` / `program_stop` | Long-lived program with optional healthcheck. On the docker runtime it runs *inside* the container. |
-| `service_start` / `service_stop` / `service_logs` | Dependency services (`process`, `docker`, `compose`). `service_logs { request_id }` filters to one request. |
-| `test_run` | Run a test command. See [test_run options](#test_run-options) below. |
-| `test_run_batch` | Run independent tests concurrently (`parallelism`, defaulting to the sandbox CPU limit). Results come back in input order with `wall_ms`. |
-| `http_request` | HTTP with the production guard and the allowlist. Injects `x-request-id` (or your `request_id_header`) and returns it as `request_id`. |
-| `browser_run` | Playwright step DSL. Screenshots, console, network errors, trace. URLs are policy-checked and sub-resources go through the egress proxy. |
-| `browser_install` | Install Playwright browsers. |
-| `assert` | Deterministic assertions, including `snapshot_matches` / `snapshot_update` (needs `sandbox_id` + `name`). |
-| `file_assert` | exists / not_exists / equals / contains / matches / json_schema, confined to the workspace. |
-| `log_search` | Search a service's logs by `pattern` (regex or substring) and/or `request_id`. |
-| `db_query` | Parameterized SQL on a SQLite file inside the workspace. Refuses prod-looking paths. |
-| `coverage_report` | Parse istanbul / Go coverprofile / lcov into a per-file summary. |
-| `kafka_produce` / `kafka_consume` | Bounded Kafka I/O. Brokers are checked against the allowlist. |
-| `semantic_evaluate` | Optional LLM judgment, always `llm_judgment`, never counted as a pass. |
-| `timeline_get` | Ordered, monotonic sandbox events (`sandbox_created`, `process_started`, `healthcheck_passed`, `http_request`/`http_response`, `browser_step`, `test_*`, `egress_denied`, …). Filter with `kinds`, `since_seq`. |
-| `report` | Aggregate results. See [report output](#report-output) below. |
-| `baseline_save` | Persist a report to `.sandbox/history/<key>.json` and to `latest.json`. `key` defaults to `<ticket>@<branch>` when the report has a `ticket` (and also writes `<ticket>@latest`), else to git HEAD. |
-| `report_diff` | Compare two reports (objects, or baseline keys like `latest`). Returns `regressions`, `fixed`, `changed`, `added`, `removed`, `has_regressions`. When either report has an `ac_matrix`, also `ac` (`regressions`, `fixed`, `changed`, `added`, `removed`, `criterion_changed`, `ticket_changed`), and an AC that stopped passing counts toward `has_regressions`. |
-| `contract_run` | Execute a v1/v2 contract YAML end to end and return the final report. |
+| Tool                                              | Purpose                                                                                                                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test_discover`                                   | Enumerate test files for the detected (or given) framework, plus a filter example.                                                                                                                              |
+| `sandbox_create`                                  | Create a sandbox. Inputs: `runtime`, `network`, `allowHosts` (wildcards and presets), `ports` (docker), `cache`, `egressProxy`, `timeoutSeconds`. Returns `sandbox_id`, `egress_proxy`, `artifacts_dir`.        |
+| `sandbox_destroy`                                 | Stop services, programs, container and proxy. Returns `egress_denials`.                                                                                                                                         |
+| `command_run`                                     | Run a shell command (policy, timeout, workspace-confined `cwd`, scrubbed env, redacted output).                                                                                                                 |
+| `program_run` / `program_stop`                    | Long-lived program with optional healthcheck. On the docker runtime it runs _inside_ the container.                                                                                                             |
+| `service_start` / `service_stop` / `service_logs` | Dependency services (`process`, `docker`, `compose`). `service_logs { request_id }` filters to one request.                                                                                                     |
+| `test_run`                                        | Run a test command. See [test_run options](#test_run-options) below.                                                                                                                                            |
+| `test_run_batch`                                  | Run independent tests concurrently (`parallelism`, defaulting to the sandbox CPU limit). Results come back in input order with `wall_ms`.                                                                       |
+| `http_request`                                    | HTTP with the production guard and the allowlist. Injects `x-request-id` (or your `request_id_header`) and returns it as `request_id`.                                                                          |
+| `browser_run`                                     | Playwright step DSL. Screenshots, console, network errors, trace. URLs are policy-checked and sub-resources go through the egress proxy.                                                                        |
+| `browser_install`                                 | Install Playwright browsers.                                                                                                                                                                                    |
+| `assert`                                          | Snapshot assertions only: `snapshot_matches` / `snapshot_update` (`sandbox_id`, `name`, `actual`). Value assertions: `scripts/evidence assert`.                                                                 |
+| `log_search`                                      | Search a service's logs by `pattern` (regex or substring) and/or `request_id`.                                                                                                                                  |
+| `db_query`                                        | Parameterized SQL on a SQLite file inside the workspace. Refuses prod-looking paths.                                                                                                                            |
+| `coverage_report`                                 | Parse istanbul / Go coverprofile / lcov into a per-file summary.                                                                                                                                                |
+| `kafka_produce` / `kafka_consume`                 | Bounded Kafka I/O. Brokers are checked against the allowlist.                                                                                                                                                   |
+| `timeline_get`                                    | Ordered, monotonic sandbox events (`sandbox_created`, `process_started`, `healthcheck_passed`, `http_request`/`http_response`, `browser_step`, `test_*`, `egress_denied`, …). Filter with `kinds`, `since_seq`. |
 
 ### test_run options
 
@@ -52,6 +42,8 @@ Every call goes through `callTool`, which does three things:
 - The retry budget blocks the 4th identical (command, cwd) call within 60s, returning `status: blocked, reason: retry_budget_exceeded…`.
 
 ### report output
+
+Produced by `scripts/evidence report` / `ai-self-test evidence report` (and `ai-self-test run`), not by the server.
 
 - `status`: `failed` if anything failed. It is `partially_verified` if anything was not_run, blocked, unknown, flaky, or if nothing ran at all.
 - `summary` (with `flaky` and `llm_judgments`) and a `cases` summary.
@@ -71,6 +63,8 @@ Every call goes through `callTool`, which does three things:
   If any AC is not `passed` or `n_a`, the final `status` is at most `partially_verified`.
 
 ## Assertion kinds
+
+Evaluated by `scripts/evidence assert` (`@ai-self-test/evidence`); the server's `assert` tool takes only the two snapshot kinds.
 
 `equals`, `not_equals`, `contains`, `matches` (regex), `json_schema`, `http_status`, `json_path`, `exit_code`, `stdout_contains`, `stdout_not_contains`, `snapshot_matches`, `snapshot_update`.
 
@@ -130,31 +124,30 @@ VS Code uses `{"servers": {"ai-self-test": {"type": "stdio", …}}}` in `.vscode
 
 ## Config env vars
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AI_SELF_TEST_RUNTIME` | `process` | default runtime |
-| `AI_SELF_TEST_TIMEOUT` | `300` | default command timeout (s) |
-| `AI_SELF_TEST_ARTIFACTS_DIR` | `.sandbox/artifacts` | relative to the workspace |
-| `AI_SELF_TEST_NETWORK_MODE` | `restricted` | `none` / `restricted` / `open` |
-| `AI_SELF_TEST_ALLOW_HOSTS` | — | comma list; `*.example.com`; presets `@package-registries`, `@github`, `@playwright` |
-| `AI_SELF_TEST_ALLOW_PROD` | — | `1` lifts the production guard (http_request, browser_run, egress proxy) |
-| `AI_SELF_TEST_LEGACY_TOOLS` | `1` | `0` hides the [deprecated tools](#deprecated-tools) from `tools/list` and refuses calls to them |
-| `AI_SELF_TEST_EGRESS_PROXY` | `1` | per-sandbox allowlist proxy when `restricted` |
-| `AI_SELF_TEST_PROXY_BIND` | `127.0.0.1` | proxy listen address |
-| `AI_SELF_TEST_PROXY_CONTAINER_HOST` | `host.docker.internal` | proxy host as seen from docker sandboxes |
-| `AI_SELF_TEST_ENV_SCRUB` | `1` | `0` passes credential-looking host env vars through |
-| `AI_SELF_TEST_ENV_PASSTHROUGH` | — | comma list of env var names to keep despite scrubbing |
-| `AI_SELF_TEST_REDACT_PATTERNS` | — | `<name>::<regex>[;…]` extra output redaction patterns |
-| `AI_SELF_TEST_RETRY_BUDGET` | `3` | identical `test_run` calls per window |
-| `AI_SELF_TEST_RETRY_WINDOW_SECONDS` | `60` | retry budget window |
-| `AI_SELF_TEST_CACHE` / `AI_SELF_TEST_CACHE_DIR` | `1` / `~/.cache/ai-self-test` | shared package-manager caches (docker runtime) |
-| `AI_SELF_TEST_DOCKER_IMAGE` | `aist-sandbox:latest` | sandbox image |
-| `AI_SELF_TEST_HOST_PATH_MAP` | — | `/server/path=/host/path;…` when the server runs in a container |
-| `AI_SELF_TEST_DOCKER_PUBLISH_HOST` | `127.0.0.1` | interface for `sandbox_create.ports` |
-| `AI_SELF_TEST_DOCKER_MATCH_USER` | `1` | run sandbox containers as the invoking uid:gid (Linux) |
-| `AI_SELF_TEST_SECCOMP_PROFILE` | — | seccomp JSON (e.g. `docker/sandbox/seccomp-hardened.json`) |
-| `AI_SELF_TEST_METRICS_PORT` / `_HOST` | — / `127.0.0.1` | Prometheus `/metrics` endpoint |
-| `AI_SELF_TEST_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | — | OpenAI-compatible endpoint for `semantic_evaluate` |
+| Variable                                            | Default                       | Purpose                                                                              |
+| --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
+| `AI_SELF_TEST_RUNTIME`                              | `process`                     | default runtime                                                                      |
+| `AI_SELF_TEST_TIMEOUT`                              | `300`                         | default command timeout (s)                                                          |
+| `AI_SELF_TEST_ARTIFACTS_DIR`                        | `.sandbox/artifacts`          | relative to the workspace                                                            |
+| `AI_SELF_TEST_NETWORK_MODE`                         | `restricted`                  | `none` / `restricted` / `open`                                                       |
+| `AI_SELF_TEST_ALLOW_HOSTS`                          | —                             | comma list; `*.example.com`; presets `@package-registries`, `@github`, `@playwright` |
+| `AI_SELF_TEST_ALLOW_PROD`                           | —                             | `1` lifts the production guard (http_request, browser_run, egress proxy)             |
+| `AI_SELF_TEST_EGRESS_PROXY`                         | `1`                           | per-sandbox allowlist proxy when `restricted`                                        |
+| `AI_SELF_TEST_PROXY_BIND`                           | `127.0.0.1`                   | proxy listen address                                                                 |
+| `AI_SELF_TEST_PROXY_CONTAINER_HOST`                 | `host.docker.internal`        | proxy host as seen from docker sandboxes                                             |
+| `AI_SELF_TEST_ENV_SCRUB`                            | `1`                           | `0` passes credential-looking host env vars through                                  |
+| `AI_SELF_TEST_ENV_PASSTHROUGH`                      | —                             | comma list of env var names to keep despite scrubbing                                |
+| `AI_SELF_TEST_REDACT_PATTERNS`                      | —                             | `<name>::<regex>[;…]` extra output redaction patterns                                |
+| `AI_SELF_TEST_RETRY_BUDGET`                         | `3`                           | identical `test_run` calls per window                                                |
+| `AI_SELF_TEST_RETRY_WINDOW_SECONDS`                 | `60`                          | retry budget window                                                                  |
+| `AI_SELF_TEST_CACHE` / `AI_SELF_TEST_CACHE_DIR`     | `1` / `~/.cache/ai-self-test` | shared package-manager caches (docker runtime)                                       |
+| `AI_SELF_TEST_DOCKER_IMAGE`                         | `aist-sandbox:latest`         | sandbox image                                                                        |
+| `AI_SELF_TEST_HOST_PATH_MAP`                        | —                             | `/server/path=/host/path;…` when the server runs in a container                      |
+| `AI_SELF_TEST_DOCKER_PUBLISH_HOST`                  | `127.0.0.1`                   | interface for `sandbox_create.ports`                                                 |
+| `AI_SELF_TEST_DOCKER_MATCH_USER`                    | `1`                           | run sandbox containers as the invoking uid:gid (Linux)                               |
+| `AI_SELF_TEST_SECCOMP_PROFILE`                      | —                             | seccomp JSON (e.g. `docker/sandbox/seccomp-hardened.json`)                           |
+| `AI_SELF_TEST_METRICS_PORT` / `_HOST`               | — / `127.0.0.1`               | Prometheus `/metrics` endpoint                                                       |
+| `AI_SELF_TEST_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | —                             | OpenAI-compatible endpoint for `semantic_evaluate`                                   |
 
 ## Metrics
 
@@ -165,20 +158,22 @@ With `AI_SELF_TEST_METRICS_PORT` set, the server exposes these series:
 - `aist_policy_denials_total{kind}`, where `kind` is one of `command`, `filesystem`, `network`, `production_url`, `egress`, `retry_budget`
 - `aist_sandboxes_live`, `aist_processes_live`, `aist_services_live`
 
-## Deprecated tools
+## Removed tools
 
-| Tool | Use instead |
-| --- | --- |
+Removed in 0.5.0 (deprecated in #37). The server answers `unknown tool` for them.
+
+| Tool                   | Use instead                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `assert` (value kinds) | `scripts/evidence assert`. `snapshot_matches` / `snapshot_update` stay on `assert`, because they read and write the sandbox workspace. |
-| `file_assert` | `command_run` to read the file, then `scripts/evidence assert` |
-| `report` | `scripts/evidence report`; pass `timeline_get` output as `timeline` |
-| `report_diff` | `scripts/evidence report-diff` |
-| `baseline_save` | `scripts/evidence baseline-key`, then `command_run` to write `.sandbox/history/<key>.json` |
-| `ac_extract` | `scripts/evidence extract-ac` |
-| `ticket_detect` | `command_run` (`git branch --show-current`, `git log`) for the texts, then `scripts/evidence detect-ticket` |
-| `scope_from_changes` | `command_run` (`git diff --name-status`) and `test_discover` for the inputs, then `scripts/evidence scope` |
-| `project_detect` | `test_discover` plus `command_run` to read the manifests; the agent classifies them |
-| `semantic_evaluate` | No tool. The agent judges narrative criteria itself and records the result as `llm_judgment` evidence. |
-| `contract_run` | A Skill workflow (`workflows/*.yaml`) driving executor tools, then `scripts/evidence report`. The CLI keeps `ai-self-test run`. |
+| `file_assert`          | `command_run` to read the file, then `scripts/evidence assert`                                                                         |
+| `report`               | `scripts/evidence report`; pass `timeline_get` output as `timeline`                                                                    |
+| `report_diff`          | `scripts/evidence report-diff`                                                                                                         |
+| `baseline_save`        | `scripts/evidence baseline-key`, then `command_run` to write `.sandbox/history/<key>.json`                                             |
+| `ac_extract`           | `scripts/evidence extract-ac`                                                                                                          |
+| `ticket_detect`        | `command_run` (`git branch --show-current`, `git log`) for the texts, then `scripts/evidence detect-ticket`                            |
+| `scope_from_changes`   | `command_run` (`git diff --name-status`) and `test_discover` for the inputs, then `scripts/evidence scope`                             |
+| `project_detect`       | `test_discover` plus `command_run` to read the manifests; the agent classifies them                                                    |
+| `semantic_evaluate`    | No tool. The agent judges narrative criteria itself and records the result as `llm_judgment` evidence.                                 |
+| `contract_run`         | A Skill workflow (`workflows/*.yaml`) driving executor tools, then `scripts/evidence report`. The CLI keeps `ai-self-test run`.        |
 
 `scripts/evidence` is `skills/self-test/scripts/evidence`, a shim for `ai-self-test evidence` ([scripts/README.md](../skills/self-test/scripts/README.md)).

@@ -2,7 +2,7 @@ import { z } from "zod";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { getSandbox } from "../runtime/sandbox.js";
-import { projectDetect } from "./project-detect.js";
+import { projectDetect } from "../testing/project-detect.js";
 
 export const TestDiscoverInputSchema = z.object({
   sandbox_id: z.string(),

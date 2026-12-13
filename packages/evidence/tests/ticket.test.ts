@@ -1,9 +1,5 @@
-import { execFileSync } from "node:child_process";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { extractKeys, rankTickets, ticketDetect } from "../../src/tools/ticket-detect.js";
-import { tmpWorkspace } from "../helpers.js";
+import { extractKeys, rankTickets } from "../src/index.js";
 
 describe("extractKeys", () => {
   it("parses Jira URL variants and bare keys", () => {
@@ -55,21 +51,5 @@ describe("rankTickets", () => {
   });
   it("asks when nothing is found", () => {
     expect(rankTickets([{ kind: "branch", text: "main" }])).toMatchObject({ key: null, confidence: "none" });
-  });
-});
-
-describe("ticketDetect (git)", () => {
-  it("reads branch + commit and reports missing gh as not_run", async () => {
-    const ws = await tmpWorkspace();
-    const g = (...a: string[]) => execFileSync("git", a, { cwd: ws, stdio: "pipe" });
-    g("init", "-q", "-b", "feat/MM-2527-rac-segmentation");
-    await fs.writeFile(path.join(ws, "a.txt"), "x");
-    g("add", ".");
-    g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "feat: MM-2527 segmentation filter");
-    const r = await ticketDetect({ workspace: ws, use_gh: false });
-    expect(r).toMatchObject({ key: "MM-2527", confidence: "high" });
-    expect(r.sources_checked.find((s) => s.kind === "pr")?.status).toBe("not_run");
-    // no origin/main in a fresh repo: the range source is not_run, not an error
-    expect(r.sources_checked.find((s) => s.kind === "commits")?.status).toBe("not_run");
   });
 });

@@ -152,4 +152,4 @@ jobs:
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             | timeout 60 docker run -i --rm ai-self-test-mcp:ci mcp | tee /tmp/out.jsonl
-          grep -q '"contract_run"' /tmp/out.jsonl
+          grep -q '"command_run"' /tmp/out.jsonl

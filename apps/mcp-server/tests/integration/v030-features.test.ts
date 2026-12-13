@@ -7,15 +7,13 @@ import { sandboxCreate } from "../../src/tools/sandbox-create.js";
 import { sandboxDestroy } from "../../src/tools/sandbox-destroy.js";
 import { commandRun } from "../../src/tools/command-run.js";
 import { testRun, testRunBatch } from "../../src/tools/test-run.js";
-import { fileAssert } from "../../src/tools/file-assert.js";
-import { assertAny } from "../../src/tools/assert.js";
+import { assertSnapshot as assertAny } from "../../src/tools/assert.js";
 import { browserRun } from "../../src/tools/browser-run.js";
 import { serviceStop, serviceLogs } from "../../src/tools/service-start.js";
 import { logSearch } from "../../src/tools/log-search.js";
-import { report } from "../../src/tools/report.js";
-import { baselineSave, reportDiff } from "../../src/tools/baseline.js";
+import { buildReport as report } from "@ai-self-test/evidence";
 import { buildTools, callTool } from "../../src/tool-registry.js";
-import { tmpWorkspace, nodeSample, repoRoot } from "../helpers.js";
+import { tmpWorkspace, nodeSample } from "../helpers.js";
 
 const cfg = loadConfig({ ...process.env, AI_SELF_TEST_RETRY_BUDGET: "3" });
 const hasCurl = (() => {
@@ -71,13 +69,8 @@ describe("egress proxy + env scrubbing (process runtime)", () => {
     }
   });
 
-  it("file tools and cwd cannot escape the workspace", async () => {
+  it("cwd cannot escape the workspace", async () => {
     const sb = await sandbox(await tmpWorkspace());
-    const a = await fileAssert({ sandbox_id: sb.sandbox_id, path: "/etc/hosts", kind: "exists" });
-    expect(a.passed).toBe(false);
-    expect(a.message).toMatch(/path denied/);
-    const b = await fileAssert({ sandbox_id: sb.sandbox_id, path: "../../../etc/hosts", kind: "equals", expected: "" });
-    expect(b.message).toMatch(/path denied/);
     const c = await commandRun({ sandbox_id: sb.sandbox_id, command: "pwd", cwd: "../.." });
     expect(c.stderr).toMatch(/filesystem policy denied/);
   });
@@ -236,8 +229,9 @@ describe("trace correlation + timeline + audit (full flow through callTool)", ()
     expect(filtered.stderr.trim().split("\n")).toHaveLength(1);
 
     const now = new Date().toISOString();
+    const timeline = (await call("timeline_get", { sandbox_id: sid })) as { events: unknown };
     const rep = report({
-      sandbox_id: sid,
+      timeline: timeline.events,
       results: [
         {
           id: "r1",
@@ -284,90 +278,11 @@ describe("trace correlation + timeline + audit (full flow through callTool)", ()
       "service_start",
       "http_request",
       "http_request",
+      "timeline_get",
       "sandbox_destroy",
     ]);
     expect(audit.every((e) => /^[0-9a-f]{64}$/.test(e.input_hash))).toBe(true);
     const timelineFile = await fs.readFile(path.join(artifactsDir, "timeline.jsonl"), "utf8");
     expect(timelineFile).toContain('"kind":"sandbox_destroyed"');
   }, 60_000);
-});
-
-describe("regression baseline store", () => {
-  it("saves runs and surfaces exactly the regressed check", async () => {
-    const sb = await sandbox(await tmpWorkspace());
-    const passing = report({
-      results: [
-        { id: "1", name: "create", type: "api", status: "passed" },
-        { id: "2", name: "reject", type: "api", status: "passed" },
-      ],
-    });
-    const broken = report({
-      results: [
-        { id: "1", name: "create", type: "api", status: "passed" },
-        { id: "2", name: "reject", type: "api", status: "failed" },
-      ],
-    });
-    const saved = await baselineSave({ sandbox_id: sb.sandbox_id, report: passing, key: "main-abc123" });
-    expect(saved.path).toContain(".sandbox/history/main-abc123.json");
-    const d = await reportDiff({ sandbox_id: sb.sandbox_id, base: "main-abc123", head: broken });
-    expect(d.has_regressions).toBe(true);
-    expect(d.regressions).toEqual([{ name: "reject", type: "api", from: "passed", to: "failed" }]);
-    const latest = await reportDiff({ sandbox_id: sb.sandbox_id, base: "latest", head: passing });
-    expect(latest.has_regressions).toBe(false);
-    await expect(baselineSave({ sandbox_id: sb.sandbox_id, report: passing, key: "../escape" })).rejects.toThrow(
-      /invalid baseline key/,
-    );
-  });
-});
-
-describe("contract_run", () => {
-  it("executes the v2 example end-to-end through the MCP tool", async () => {
-    const tools = buildTools(cfg);
-    // Random port: a fixed one collides with parallel or leftover runs on CI.
-    const port = 5000 + Math.floor(Math.random() * 500);
-    const r = await callTool(tools, "contract_run", {
-      path: path.join(repoRoot, "examples/contracts/orders-api-v2.yaml"),
-      vars: { port },
-    });
-    expect(r.ok, r.error).toBe(true);
-    const rep = r.result as {
-      status: string;
-      summary: { total: number; passed: number };
-      checks: Array<{ type: string }>;
-      failures: unknown[];
-    };
-    expect(rep.status, JSON.stringify(rep.failures, null, 2)).toBe("passed");
-    expect(rep.summary.total).toBe(5);
-    expect(new Set(rep.checks.map((c) => c.type))).toEqual(new Set(["unit", "api", "custom"]));
-  }, 60_000);
-
-  it("reports declared-but-unexercised levels as not_run and wrong expectations as failed", async () => {
-    const ws = await tmpWorkspace();
-    const file = path.join(ws, "c.yaml");
-    await fs.writeFile(
-      file,
-      [
-        "version: 2",
-        "name: levels",
-        "test_levels: [unit, e2e]",
-        "steps:",
-        "  - kind: command",
-        "    command: exit 3",
-        "    expect_exit: 0",
-        "    level: unit",
-        "  - kind: assert",
-        "    assert_kind: equals",
-        "    actual: ${steps.nope.value}",
-        "    expected: 1",
-      ].join("\n"),
-    );
-    const out = await callTool(buildTools(cfg), "contract_run", { path: file });
-    const rep = out.result as { status: string; checks: Array<{ name: string; type: string; status: string }> };
-    expect(rep.status).toBe("failed");
-    expect(rep.checks.map((c) => [c.type, c.status])).toEqual([
-      ["unit", "failed"],
-      ["custom", "blocked"],
-      ["e2e", "not_run"],
-    ]);
-  });
 });

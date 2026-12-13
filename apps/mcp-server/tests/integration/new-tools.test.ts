@@ -6,7 +6,6 @@ import { loadConfig } from "../../src/config/config.js";
 import { sandboxCreate } from "../../src/tools/sandbox-create.js";
 import { sandboxDestroy } from "../../src/tools/sandbox-destroy.js";
 import { testDiscover } from "../../src/tools/test-discover.js";
-import { fileAssert } from "../../src/tools/file-assert.js";
 import { commandRun } from "../../src/tools/command-run.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,26 +30,6 @@ describe("test_discover", () => {
     expect(r.framework).toBe("node");
     expect(r.fileCount).toBeGreaterThanOrEqual(1);
     expect(r.testFiles.some((f) => f.endsWith("orders.test.js"))).toBe(true);
-  });
-});
-
-describe("file_assert", () => {
-  it("passes on existing file", async () => {
-    const r = await fileAssert({ sandbox_id: sandboxId, path: "package.json", kind: "exists" });
-    expect(r.passed).toBe(true);
-  });
-  it("fails on missing file", async () => {
-    const r = await fileAssert({ sandbox_id: sandboxId, path: "no-such-file.txt", kind: "exists" });
-    expect(r.passed).toBe(false);
-  });
-  it("contains works on package.json name", async () => {
-    const r = await fileAssert({
-      sandbox_id: sandboxId,
-      path: "package.json",
-      kind: "contains",
-      expected: "example-node-service",
-    });
-    expect(r.passed).toBe(true);
   });
 });
 

@@ -31,7 +31,7 @@ Regex alone is not enough. This is the outermost layer, not the only one.
 
 `resolveInWorkspace` is segment-aware, so `/ws/app-evil` is not inside `/ws/app`. It is used by:
 
-- `file_assert`, `db_query`, `coverage_report`
+- `db_query`, `coverage_report`; the CLI's contract `file_assert` step applies the same check (with symlinks resolved)
 - the `cwd` of `command_run` / `program_run` / `test_run`
 - `report_file` for parsers
 - snapshot names and baseline keys
@@ -109,7 +109,7 @@ Mounting `/var/run/docker.sock` into a container, which the "MCP in Docker + doc
 - A malicious operator running the server against their own laptop.
 - A kernel-level exploit inside the sandbox, or container escapes beyond what the docker hardening flags prevent.
 - A pre-existing rootkit on the host.
-- A program in a *process* sandbox that bypasses proxy env vars with raw sockets (use docker + `network: none`).
+- A program in a _process_ sandbox that bypasses proxy env vars with raw sockets (use docker + `network: none`).
 - Secrets printed in formats the redactor does not recognize.
 - An LLM using a legitimate command in a legitimate way with malicious intent. There is no oracle for that.
 

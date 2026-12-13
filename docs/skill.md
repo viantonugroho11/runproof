@@ -60,7 +60,7 @@ The skill points the agent at:
 - `test_run { runs, mode: "detect_flake" }` instead of blind reruns (the server also enforces a retry budget);
 - `parser` for per-test-case evidence;
 - `http_request` → `request_id` → `log_search { request_id }` → `report.failures[].related_evidence` for failing requests;
-- `report_diff` against `latest` to catch regressions;
-- `contract_run` when the repository ships a `self-test.yaml`.
+- `scripts/evidence report-diff` against `.sandbox/history/latest.json` to catch regressions;
+- the contract's steps, walked with the executor tools, when the repository ships a `self-test.yaml` (`ai-self-test run` does the same from a terminal).
 
 Recipes: [`references/tool-cookbook.md`](../skills/self-test/references/tool-cookbook.md) (9–14).

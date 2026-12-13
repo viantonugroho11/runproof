@@ -58,9 +58,7 @@ async function main() {
   process.on("SIGTERM", () => void shutdown(143));
   // Let in-flight responses flush before exiting when the client closes stdin.
   process.stdin.on("end", () => setTimeout(() => void shutdown(0), 250));
-  process.stderr.write(
-    `[ai-self-test] MCP server v${VERSION} ready on stdio (${tools.length} tools${cfg.legacyTools ? "" : ", deprecated tools hidden"})\n`,
-  );
+  process.stderr.write(`[ai-self-test] MCP server v${VERSION} ready on stdio (${tools.length} tools)\n`);
 }
 
 main().catch((err) => {

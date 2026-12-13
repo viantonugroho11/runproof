@@ -33,3 +33,4 @@ export {
   type ReportResult,
   type FinalStatus,
 } from "./report.js";
+export { BrowserStepSchema } from "./browser-step.js";

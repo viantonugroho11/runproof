@@ -96,10 +96,13 @@ skills/self-test/scripts/<x>]`, and the result carries
 3. **Deprecate.** ✅ Done: the 11 tools are marked (description prefix + `deprecated` result metadata), and the flag is the env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1`). `assert` is deprecated for value kinds only: `snapshot_*` kinds read and write the sandbox workspace, so they are executor work and stay.
 4. **SKILL.md + workflows.** ✅ Done: SKILL.md, workflows (new `script:` step), playbooks, references and checklists use executor tools → `scripts/evidence` → report. No deprecated tool is referenced except in the deprecation notes.
    Update `references/tool-cookbook.md`, `evidence.md`, `reporting.md`.
-5. **CLI.** Stop importing mcp-server internals (`apps/cli/src/index.ts:7`);
-   depend on `packages/evidence` + the executor's public API.
-6. **v1.0.** Remove deprecated tools, `contract/runner.ts` verdict code and
-   the `legacy` flag.
+5. **CLI.** ✅ Done: the contract runner moved to `apps/cli/src/contract/` and
+   executes every step as an MCP tool call on a child server process
+   (`executor.ts`); verdicts come from `packages/evidence`. The only server
+   import left is the public config loader (`@ai-self-test/mcp-server/config`).
+6. **Remove.** ✅ Done ahead of 1.0, at the maintainer's request: the ten
+   tools and the `AI_SELF_TEST_LEGACY_TOOLS` flag are gone; `assert` keeps the
+   snapshot kinds. The server has 21 executor tools.
 
 ## Test gaps to close on the way
 

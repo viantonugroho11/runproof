@@ -36,6 +36,9 @@ importers:
       '@ai-self-test/mcp-server':
         specifier: workspace:*
         version: link:../mcp-server
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(zod@4.6.7)
       playwright:
         specifier: ^1.48.2
         version: 1.63.0

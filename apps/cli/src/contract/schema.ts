@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { BrowserStepSchema } from "../schemas/browser-step.js";
-import { PARSERS } from "@ai-self-test/evidence";
+import { BrowserStepSchema, PARSERS } from "@ai-self-test/evidence";
 import { AcItemSchema, TicketSchema, TicketSourceSchema } from "@ai-self-test/evidence";
 
 const Level = z.enum(["unit", "integration", "api", "e2e", "custom"]);

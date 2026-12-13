@@ -50,7 +50,7 @@ export const EVIDENCE_USAGE = `ai-self-test evidence <command> [--in <file>] [op
   assert         assertion object, or array of them                  -> { passed, results }   (no snapshot_* kinds)
   report         { results, ac?, ticket?, evidence?, coverage?, notes?, timeline? } -> report  [--strict]
   report-diff    { base: report, head: report }, or --base <file> --head <file>  -> diff with has_regressions
-                 a file may hold the report itself or { report } (baseline_save history files)
+                 a file may hold the report itself or { report } (older history files)
   baseline-key   --ticket <KEY> [--branch <name>]                    -> { key }
 `;
 
@@ -95,7 +95,7 @@ const ScopeSchema = z.object({
   ticket_key: z.string().optional(),
 });
 
-// History files written by baseline_save wrap the report as { report, ... }; accept both shapes.
+// History files written by the removed baseline_save tool wrap the report as { report, ... }; accept both shapes.
 const ReportOrWrapped = z.preprocess(
   (v) => (v && typeof v === "object" && "report" in v && !("checks" in v) ? (v as { report: unknown }).report : v),
   ReportLikeSchema,
