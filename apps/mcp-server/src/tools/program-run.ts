@@ -7,7 +7,7 @@ export const ProgramRunInputSchema = z.object({
   command: z.string(),
   port: z.number().int().optional(),
   healthcheck: z.string().url().optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
   cwd: z.string().optional(),
   timeout_seconds: z.number().int().positive().optional(),
 });

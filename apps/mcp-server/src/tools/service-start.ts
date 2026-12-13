@@ -18,7 +18,7 @@ export const ServiceStartInputSchema = z.object({
   composeService: z.string().optional(),
   image: z.string().optional(),
   ports: z.array(z.string()).optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
   healthcheck: z.string().url().optional(),
   timeout_seconds: z.number().int().positive().optional(),
 });

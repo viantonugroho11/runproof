@@ -8,6 +8,11 @@ All notable changes to this project are documented here. Format loosely follows 
 
 - `ai-self-test evidence <command>`: Skill-side evidence scripts built on `@ai-self-test/evidence`. The commands are `extract-ac`, `detect-ticket`, `scope`, `parse-results`, `assert`, `report`, `report-diff` and `baseline-key`. Each one reads JSON or raw output from `--in` or stdin and writes JSON to stdout. Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `skills/self-test/scripts/evidence` is a shim that calls the CLI from `PATH`, or from the checkout the skill was installed from. Step 2 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
 
+### Security
+
+- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, including zod GHSA-mrhx-c7xc-m3w5.
+- Upgrade zod 3 → `^4.6.7` (GHSA-mrhx-c7xc-m3w5 has no 3.x fix). MCP tool input schemas are now generated with zod's own `z.toJSONSchema` (draft-07, input side), which replaces the hand-written converter that read zod 3 internals. Object-typed config defaults use `.prefault({})`, so nested field defaults still apply.
+
 ### Changed
 
 - Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping, report diff and final report composition (`buildReport`; the `report` tool now only adds the sandbox timeline). The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
