@@ -170,11 +170,11 @@ let gaugesRegistered = false;
 function registerGauges() {
   if (gaugesRegistered) return;
   gaugesRegistered = true;
-  metrics.gauge("aist_sandboxes_live", "Live sandboxes.", () => listSandboxes().length);
-  metrics.gauge("aist_processes_live", "Managed processes across sandboxes.", () =>
+  metrics.gauge("runproof_sandboxes_live", "Live sandboxes.", () => listSandboxes().length);
+  metrics.gauge("runproof_processes_live", "Managed processes across sandboxes.", () =>
     listSandboxes().reduce((n, s) => n + s.processes.size, 0),
   );
-  metrics.gauge("aist_services_live", "Managed services across sandboxes.", () =>
+  metrics.gauge("runproof_services_live", "Managed services across sandboxes.", () =>
     listSandboxes().reduce((n, s) => n + s.services.size, 0),
   );
 }

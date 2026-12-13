@@ -3,7 +3,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 /**
  * Everything the contract runner executes goes through this interface: one MCP tool call.
- * The runner itself only interprets results (via @ai-self-test/evidence), so the CLI never
+ * The runner itself only interprets results (via @runproof/evidence), so the CLI never
  * reaches into the server's internals.
  */
 export interface Executor {
@@ -21,7 +21,7 @@ export async function mcpExecutor(serverJs: string, env: NodeJS.ProcessEnv = pro
     env: Object.fromEntries(Object.entries(env).filter((e): e is [string, string] => e[1] !== undefined)),
     stderr: "ignore",
   });
-  const client = new Client({ name: "ai-self-test-cli", version: "1" });
+  const client = new Client({ name: "runproof-cli", version: "1" });
   await client.connect(transport);
   return {
     async call<T>(tool: string, args: Record<string, unknown>): Promise<T> {

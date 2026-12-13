@@ -1,10 +1,10 @@
 {
-  "name": "@ai-self-test/cli",
+  "name": "@runproof/cli",
   "version": "0.4.0",
   "private": true,
   "type": "module",
   "bin": {
-    "ai-self-test": "dist/index.js"
+    "runproof": "dist/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -13,8 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ai-self-test/evidence": "workspace:*",
-    "@ai-self-test/mcp-server": "workspace:*",
+    "@runproof/evidence": "workspace:*",
+    "@runproof/mcp-server": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "playwright": "^1.48.2",
     "yaml": "^2.6.0",

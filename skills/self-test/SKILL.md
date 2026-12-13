@@ -125,7 +125,7 @@ Shortcuts:
 - **Always set `parser`** when the framework has a machine-readable reporter (JUnit, Vitest/Jest JSON, Playwright JSON, `go test -json`, TAP), and `report_file` when it writes to a file. The report then lists every test case, and acceptance criteria can point at single cases. Commands per framework: [`references/framework-adapters.md`](references/framework-adapters.md#per-case-results--always-set-parser). If you only have saved output, `scripts/evidence parse-results --parser <name>` gives the same cases.
 - **HTTP checks:** pass the `http_request` result fields as `actual`, e.g. `[{ "kind": "http_status", "actual": 201, "expected": 201 }, { "kind": "json_path", "actual": <body>, "path": "$.status", "expected": "created" }]`, to `scripts/evidence assert`.
 - **Response shape must not drift:** `assert { kind: "snapshot_matches", sandbox_id, name, actual }` (MCP). The first run records the baseline.
-- **A contract file already exists** (`self-test.yaml`): walk its steps with the executor tools above, then `scripts/evidence report`. On CI or for a human, `ai-self-test run self-test.yaml` runs the same contract end to end. Levels a contract declares but never exercises are `not_run`.
+- **A contract file already exists** (`self-test.yaml`): walk its steps with the executor tools above, then `scripts/evidence report`. On CI or for a human, `runproof run self-test.yaml` runs the same contract end to end. Levels a contract declares but never exercises are `not_run`.
 
 ## Phase 5 — Failure loop
 

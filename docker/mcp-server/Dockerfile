@@ -1,16 +1,16 @@
-# The ai-self-test MCP server itself, for agents that run inside Docker.
+# The runproof MCP server itself, for agents that run inside Docker.
 #
 # Build (from the repo root):
-#   docker build -f docker/mcp-server/Dockerfile -t ai-self-test-mcp:latest .
+#   docker build -f docker/mcp-server/Dockerfile -t runproof-mcp:latest .
 #
 # Run as an MCP stdio server (the client spawns this):
 #   docker run -i --rm -v "$PWD:$PWD" -w "$PWD" \
 #     -v /var/run/docker.sock:/var/run/docker.sock \
 #     --add-host host.docker.internal:host-gateway \
-#     ai-self-test-mcp:latest
+#     runproof-mcp:latest
 #
 # - Mount the workspace at the SAME absolute path as on the host so paths agree
-#   on both sides (no AI_SELF_TEST_HOST_PATH_MAP needed).
+#   on both sides (no RUNPROOF_HOST_PATH_MAP needed).
 # - The docker.sock mount is optional; it enables runtime=docker (sibling containers).
 #
 # See docs/docker.md for the full matrix (agent in Docker, MCP in Docker, both).
@@ -25,7 +25,7 @@ RUN pnpm install --frozen-lockfile
 COPY packages packages
 COPY apps apps
 RUN pnpm build \
- && pnpm --filter @ai-self-test/cli deploy --prod /out
+ && pnpm --filter @runproof/cli deploy --prod /out
 
 FROM node:22-bookworm-slim
 ARG GO_VERSION=1.23.4
@@ -44,13 +44,13 @@ RUN arch="$(dpkg --print-architecture)" \
 ENV PATH=/usr/local/go/bin:$PATH
 RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 
-COPY --from=build /out /opt/ai-self-test
+COPY --from=build /out /opt/runproof
 # Chromium + its system libraries for browser_run.
-RUN cd /opt/ai-self-test && npx --yes playwright@$(node -p "require('playwright/package.json').version") install --with-deps chromium \
+RUN cd /opt/runproof && npx --yes playwright@$(node -p "require('playwright/package.json').version") install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
-RUN ln -s /opt/ai-self-test/dist/index.js /usr/local/bin/ai-self-test && chmod +x /opt/ai-self-test/dist/index.js
+RUN ln -s /opt/runproof/dist/index.js /usr/local/bin/runproof && chmod +x /opt/runproof/dist/index.js
 
-ENV AI_SELF_TEST_RUNTIME=process \
+ENV RUNPROOF_RUNTIME=process \
     PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
-ENTRYPOINT ["ai-self-test"]
+ENTRYPOINT ["runproof"]
 CMD ["mcp"]

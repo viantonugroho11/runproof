@@ -54,9 +54,8 @@ export async function installSkill(
       if (current === src && mode === "symlink") return { path: dest, mode, changed: false };
       if (current !== src) throw new Error(`${dest} already links to ${current}; remove it first`);
     } else {
-      const marker = await fs.readFile(path.join(dest, ".ai-self-test"), "utf8").catch(() => undefined);
-      if (marker === undefined)
-        throw new Error(`${dest} exists and was not installed by ai-self-test; remove it first`);
+      const marker = await fs.readFile(path.join(dest, ".runproof"), "utf8").catch(() => undefined);
+      if (marker === undefined) throw new Error(`${dest} exists and was not installed by runproof; remove it first`);
     }
     await fs.rm(dest, { recursive: true, force: true });
   }
@@ -65,7 +64,7 @@ export async function installSkill(
     await fs.symlink(src, dest, "dir");
   } else {
     await fs.cp(src, dest, { recursive: true });
-    await fs.writeFile(path.join(dest, ".ai-self-test"), `copied from ${src}\n`);
+    await fs.writeFile(path.join(dest, ".runproof"), `copied from ${src}\n`);
   }
   return { path: dest, mode, changed: true };
 }

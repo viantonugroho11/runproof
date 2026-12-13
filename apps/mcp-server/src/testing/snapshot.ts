@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { unifiedDiff } from "@ai-self-test/evidence";
-import type { AssertionResult } from "@ai-self-test/evidence";
+import { unifiedDiff } from "@runproof/evidence";
+import type { AssertionResult } from "@runproof/evidence";
 
 export const SNAPSHOT_DIR = ".sandbox/snapshots";
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;

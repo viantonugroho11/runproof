@@ -1,5 +1,5 @@
 {
-  "name": "@ai-self-test/example-node-service",
+  "name": "@runproof/example-node-service",
   "version": "0.1.0",
   "private": true,
   "type": "module",

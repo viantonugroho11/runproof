@@ -75,8 +75,8 @@ describe("env policy", () => {
     });
     expect(sanitizeEnv({ NPM_TOKEN: "t" }, { scrub: false, passthrough: [] }).env).toEqual({ NPM_TOKEN: "t" });
   });
-  it("keeps ai-self-test config vars except API keys", () => {
-    expect(isSecretEnvName("AI_SELF_TEST_TIMEOUT")).toBe(false);
-    expect(isSecretEnvName("AI_SELF_TEST_LLM_API_KEY")).toBe(true);
+  it("keeps runproof config vars except API keys", () => {
+    expect(isSecretEnvName("RUNPROOF_TIMEOUT")).toBe(false);
+    expect(isSecretEnvName("RUNPROOF_LLM_API_KEY")).toBe(true);
   });
 });

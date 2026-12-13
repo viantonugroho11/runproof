@@ -42,7 +42,7 @@ Absolute paths and `..` escapes are refused. The docker runtime additionally onl
 
 Sandboxed commands inherit the host environment minus variables whose names look like credentials (`TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `PRIVATE_KEY`, `API_KEY`, `ACCESS_KEY`, `AUTH`, …). So `env` inside a test never prints the operator's `GITHUB_TOKEN`.
 
-- `AI_SELF_TEST_ENV_PASSTHROUGH=NPM_TOKEN,…` keeps specific names.
+- `RUNPROOF_ENV_PASSTHROUGH=NPM_TOKEN,…` keeps specific names.
 - Variables passed explicitly via a tool's `env` input are always delivered.
 - On the docker runtime, env values reach `docker exec` through the CLI's environment, not argv, so they do not appear in `ps`.
 
@@ -57,18 +57,18 @@ Modes:
 Where the allowlist is checked:
 
 - in `http_request`, `browser_run` (every `goto`/`base_url`), and the Kafka brokers;
-- **at connection level** by a per-sandbox forward proxy. Every command, program and browser in a restricted sandbox gets `HTTP(S)_PROXY` pointing at it. The proxy answers `CONNECT` and absolute-URI requests to non-allowlisted hosts with `403`, without resolving them. Denials go to the timeline, the audit log and `aist_policy_denials_total{kind="egress"}`.
+- **at connection level** by a per-sandbox forward proxy. Every command, program and browser in a restricted sandbox gets `HTTP(S)_PROXY` pointing at it. The proxy answers `CONNECT` and absolute-URI requests to non-allowlisted hosts with `403`, without resolving them. Denials go to the timeline, the audit log and `runproof_policy_denials_total{kind="egress"}`.
 
 **Limits:** with the process runtime the proxy is cooperative. A program that ignores proxy env vars and opens raw sockets is not stopped. For hostile code, use the docker runtime with `network: "none"`.
 
 When the proxy has to be reachable from docker sandboxes on Linux:
 
-- Bind it to the docker0 gateway (`AI_SELF_TEST_PROXY_BIND=172.17.0.1`), not `0.0.0.0`.
+- Bind it to the docker0 gateway (`RUNPROOF_PROXY_BIND=172.17.0.1`), not `0.0.0.0`.
 - Even though it only forwards to allowlisted hosts, do not expose it on the LAN.
 
 ### Production guard
 
-Any URL or host matching `prod`, `production` or `prd` is refused by `http_request`, `browser_run` and the egress proxy. SQLite paths containing `prod` are refused by `db_query`. Only `AI_SELF_TEST_ALLOW_PROD=1` overrides this, and that should be reserved for an intentional, human-authorized workflow.
+Any URL or host matching `prod`, `production` or `prd` is refused by `http_request`, `browser_run` and the egress proxy. SQLite paths containing `prod` are refused by `db_query`. Only `RUNPROOF_ALLOW_PROD=1` overrides this, and that should be reserved for an intentional, human-authorized workflow.
 
 ### Shell quoting (`security/shell-quote.ts`)
 
@@ -100,7 +100,7 @@ Mounting `/var/run/docker.sock` into a container, which the "MCP in Docker + doc
 - `command_run` output and process-service logs are scrubbed for:
   - AWS keys, GitHub/Slack tokens, JWTs, PEM private keys
   - `Bearer` tokens and `password=` pairs
-  - custom patterns from `AI_SELF_TEST_REDACT_PATTERNS`
+  - custom patterns from `RUNPROOF_REDACT_PATTERNS`
 - Every tool call on a sandbox is logged to `audit.log` as JSONL, with a SHA-256 of the input rather than the input itself.
 - Policy denials are logged with their reason.
 

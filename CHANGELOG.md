@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Renamed (breaking)
+
+- The project is now **runproof** (was ai-self-test). Update anything that used the old names:
+  - npm scope `@ai-self-test/*` → `@runproof/*`; CLI binary `ai-self-test` → `runproof`.
+  - MCP server name `ai-self-test` → `runproof`. Re-run `runproof install-config <client>` so the client config uses the new key.
+  - Env vars `AI_SELF_TEST_*` and `AIST_*` → `RUNPROOF_*`. Old names are no longer read.
+  - Prometheus metrics `aist_*` → `runproof_*`; sandbox image `aist-sandbox` → `runproof-sandbox`.
+  - The PR comment marker is now `<!-- runproof -->`, so the Action posts a fresh comment instead of updating one left by an older version.
+
 ### Removed (breaking)
 
 - The MCP server only executes now. Ten logic-only tools are removed: `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run`. `assert` keeps only `snapshot_matches` / `snapshot_update`; value kinds moved to `scripts/evidence assert`. The server has 21 tools. Replacements: [docs/mcp-tools.md#removed-tools](docs/mcp-tools.md#removed-tools). Steps 5–6 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md), done ahead of 1.0.

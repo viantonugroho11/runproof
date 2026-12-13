@@ -17,4 +17,4 @@ export { coverageReport } from "./tools/coverage-report.js";
 export { browserInstall } from "./tools/browser-install.js";
 export { kafkaProduce, kafkaConsume } from "./tools/kafka.js";
 export { timelineGet } from "./tools/timeline-get.js";
-export { parseResults, PARSERS, type ParserName } from "@ai-self-test/evidence";
+export { parseResults, PARSERS, type ParserName } from "@runproof/evidence";

@@ -69,7 +69,7 @@ describe.runIf(hasDocker)("docker runtime real isolation", () => {
   it("hardened seccomp profile is accepted when configured", async () => {
     const hardened = loadConfig({
       ...process.env,
-      AI_SELF_TEST_SECCOMP_PROFILE: path.join(repoRoot, "docker/sandbox/seccomp-hardened.json"),
+      RUNPROOF_SECCOMP_PROFILE: path.join(repoRoot, "docker/sandbox/seccomp-hardened.json"),
     });
     const sb = await sandboxCreate({ workspace: nodeSample, runtime: "docker" }, hardened);
     ids.push(sb.sandbox_id);

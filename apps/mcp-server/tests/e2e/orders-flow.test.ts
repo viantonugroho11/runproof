@@ -6,7 +6,7 @@ import { sandboxCreate } from "../../src/tools/sandbox-create.js";
 import { sandboxDestroy } from "../../src/tools/sandbox-destroy.js";
 import { programRun, programStop } from "../../src/tools/program-run.js";
 import { httpRequest } from "../../src/tools/http-request.js";
-import { buildReport as report, evaluate as assertTool } from "@ai-self-test/evidence";
+import { buildReport as report, evaluate as assertTool } from "@runproof/evidence";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../../..");

@@ -2,7 +2,7 @@
 
 > **Status (v0.3.0):** every item below is `SHIPPED`. The sections are kept as the design record with their acceptance criteria; the tests named in each release's CHANGELOG entry cover them.
 
-This document catalogs planned extensions to the `ai-self-test` toolkit, grouped by theme and ordered by return-on-investment. Each item names the problem it solves, the surface it adds (new tool, new module, new sample), the acceptance criteria, and its dependencies on other items.
+This document catalogs planned extensions to the `runproof` toolkit, grouped by theme and ordered by return-on-investment. Each item names the problem it solves, the surface it adds (new tool, new module, new sample), the acceptance criteria, and its dependencies on other items.
 
 Status legend:
 
@@ -84,7 +84,7 @@ Status legend:
 - Output: `{ rows: unknown[], rowCount: number, durationMs: number }`.
 - Uses `pg` / `better-sqlite3` / `mysql2` as pluggable drivers, loaded on demand.
 - Enforces the network policy on `connection.host`.
-- Refuses connections whose database name matches `/prod/i` unless `AI_SELF_TEST_ALLOW_PROD=1`.
+- Refuses connections whose database name matches `/prod/i` unless `RUNPROOF_ALLOW_PROD=1`.
 
 **Acceptance.**
 - Integration test that inserts a row via HTTP, then asserts the row is visible via `db_query` and returns exactly one match.
@@ -247,7 +247,7 @@ Status legend:
 
 ### 3.3 Sandbox dependency cache `SHIPPED`
 
-> Shipped in v0.3.0 — docker runtime cache mounts (`AI_SELF_TEST_CACHE_DIR`, `sandbox_create.cache`).
+> Shipped in v0.3.0 — docker runtime cache mounts (`RUNPROOF_CACHE_DIR`, `sandbox_create.cache`).
 **Problem.** Every sandbox re-installs deps. Slow.
 
 **Surface.**
@@ -336,10 +336,10 @@ Status legend:
 **Problem.** Toolkit today requires an MCP client. CI wants a plain command.
 
 **Surface.**
-- `ai-self-test run <contract.yaml>` — reads a `self-test.yaml`, orchestrates the equivalent tool calls, writes a report to stdout (JSON) and a human-readable summary to stderr.
-- `ai-self-test dev` — the MCP stdio server (same as `pnpm dev`).
+- `runproof run <contract.yaml>` — reads a `self-test.yaml`, orchestrates the equivalent tool calls, writes a report to stdout (JSON) and a human-readable summary to stderr.
+- `runproof dev` — the MCP stdio server (same as `pnpm dev`).
 
-**Acceptance.** In a fresh repo, `ai-self-test run self-test.yaml` produces a report and exits 0/1 by final status.
+**Acceptance.** In a fresh repo, `runproof run self-test.yaml` produces a report and exits 0/1 by final status.
 
 ---
 
@@ -357,8 +357,8 @@ Status legend:
 
 ### 5.3 Prometheus metrics `SHIPPED`
 
-> Shipped in v0.3.0 — `observability/metrics.ts`, `AI_SELF_TEST_METRICS_PORT`.
-**Surface.** Optional HTTP endpoint on `:9090/metrics` when `AI_SELF_TEST_METRICS_PORT` is set: counters for tool calls per tool, histograms for durations, gauges for live sandboxes/processes/services, counter for policy denials by kind.
+> Shipped in v0.3.0 — `observability/metrics.ts`, `RUNPROOF_METRICS_PORT`.
+**Surface.** Optional HTTP endpoint on `:9090/metrics` when `RUNPROOF_METRICS_PORT` is set: counters for tool calls per tool, histograms for durations, gauges for live sandboxes/processes/services, counter for policy denials by kind.
 
 **Acceptance.** `curl :9090/metrics` after a run shows non-zero values on the relevant series.
 
@@ -366,8 +366,8 @@ Status legend:
 
 ### 5.4 MCP client config generator `SHIPPED`
 
-> Shipped in v0.3.0 — `ai-self-test install-config <claude|claude-code|cursor|windsurf|vscode> [--docker]`.
-**Surface.** `ai-self-test install-config <claude|cursor|windsurf>` — writes the correct block into the user's config file, backing up first.
+> Shipped in v0.3.0 — `runproof install-config <claude|claude-code|cursor|windsurf|vscode> [--docker]`.
+**Surface.** `runproof install-config <claude|cursor|windsurf>` — writes the correct block into the user's config file, backing up first.
 
 **Acceptance.** After running for each supported client, the client picks up the server on next launch without manual editing.
 

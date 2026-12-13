@@ -1,6 +1,6 @@
 <div align="center">
 
-# ai-self-test
+# runproof
 
 **Execution-backed verification for AI coding agents.**
 
@@ -26,7 +26,7 @@ The agent does not just claim its change works. It proves it: it runs the code, 
 
 ## Why
 
-Coding agents are good at writing code and at _saying_ it works. The gap between those two is where regressions ship. ai-self-test closes it in three ways:
+Coding agents are good at writing code and at _saying_ it works. The gap between those two is where regressions ship. runproof closes it in three ways:
 
 - **Evidence over assertion.** A check counts as passed only when a tool actually executed it and returned a passing result. Anything else is reported as `not_run`, `blocked`, `unknown` or flaky, never rounded up to a pass.
 - **Separation of concerns.** A Markdown **Skill** tells the agent _what_ to verify and _how to reason_ about failures. An **MCP server** executes and returns structured evidence. The server never decides correctness.
@@ -40,7 +40,7 @@ Coding agents are good at writing code and at _saying_ it works. The gap between
 |                                  |                                                                                                                                                                                                            |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **21 MCP tools, execution only** | Sandboxes, processes, services, tests, HTTP, browser (Playwright), SQLite, Kafka, snapshots, coverage, logs and timelines. The server runs things and returns evidence; it never judges.                   |
-| **Evidence scripts**             | `scripts/evidence` (the Skill) and `ai-self-test evidence` turn evidence into verdicts: assertions, the report, the AC matrix, regressions, ticket detection and scope. Deterministic and offline.         |
+| **Evidence scripts**             | `scripts/evidence` (the Skill) and `runproof evidence` turn evidence into verdicts: assertions, the report, the AC matrix, regressions, ticket detection and scope. Deterministic and offline.         |
 | **Ticket-first verification**    | Detect the ticket, extract acceptance criteria, scope the run from the diff, and get an **acceptance-criteria matrix** in the final report.                                                                |
 | **Honest reporting**             | Per-case results (JUnit, Vitest/Jest, Playwright, `go test -json`, TAP), flake detection, a retry budget, declared-but-unrun levels, and failures linked to the log lines that share their `x-request-id`. |
 | **Two runtimes**                 | `process` for a fast inner loop. `docker` for isolation: read-only rootfs, no capabilities, resource limits, optional seccomp profile.                                                                     |
@@ -80,8 +80,8 @@ A typical run looks like this:
 - Optional: Docker for the docker runtime, Chromium for browser checks, Go for Go projects.
 
 ```bash
-git clone https://github.com/viantonugroho11/tools-qa.git ai-self-test
-cd ai-self-test
+git clone https://github.com/viantonugroho11/tools-qa.git runproof
+cd runproof
 corepack enable && pnpm install && pnpm build
 ```
 
@@ -93,7 +93,7 @@ node apps/cli/dist/index.js install-skill  cursor    # cursor | claude | codex |
 node apps/cli/dist/index.js doctor                   # verifies node, docker, sandbox image, chromium, go
 ```
 
-Restart the client and the `ai-self-test` server appears with its tools. In the agent, ask it to _"self-test this change"_ or invoke `/self-test`.
+Restart the client and the `runproof` server appears with its tools. In the agent, ask it to _"self-test this change"_ or invoke `/self-test`.
 
 <details>
 <summary>Manual MCP configuration</summary>
@@ -101,9 +101,9 @@ Restart the client and the `ai-self-test` server appears with its tools. In the 
 ```json
 {
   "mcpServers": {
-    "ai-self-test": {
+    "runproof": {
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/ai-self-test/apps/mcp-server/dist/server.js"]
+      "args": ["/absolute/path/to/runproof/apps/mcp-server/dist/server.js"]
     }
   }
 }
@@ -118,14 +118,14 @@ Use an absolute path to `node`. GUI clients such as Cursor and Claude Desktop do
 
 ```bash
 (cd apps/mcp-server && npx playwright install chromium)   # browser_run
-docker build -t aist-sandbox:latest docker/sandbox           # runtime: "docker"
+docker build -t runproof-sandbox:latest docker/sandbox           # runtime: "docker"
 ```
 
 </details>
 
 ## Contracts
 
-A contract is a versioned YAML file listing what to run and what must hold. `ai-self-test run` executes it from a terminal or CI: the CLI drives the MCP server over stdio and judges the results with the evidence library. An agent walks the same steps with the MCP tools.
+A contract is a versioned YAML file listing what to run and what must hold. `runproof run` executes it from a terminal or CI: the CLI drives the MCP server over stdio and judges the results with the evidence library. An agent walks the same steps with the MCP tools.
 
 ```yaml
 version: 3
@@ -246,12 +246,12 @@ All settings are optional environment variables. The most common:
 
 | Variable                       | Default      | Purpose                                                                                |
 | ------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| `AI_SELF_TEST_RUNTIME`         | `process`    | Default sandbox runtime (`process` \| `docker`).                                       |
-| `AI_SELF_TEST_NETWORK_MODE`    | `restricted` | `none` \| `restricted` \| `open`.                                                      |
-| `AI_SELF_TEST_ALLOW_HOSTS`     | —            | Allowlist: hosts, `*.domain`, presets `@package-registries`, `@github`, `@playwright`. |
-| `AI_SELF_TEST_TIMEOUT`         | `300`        | Default command timeout, in seconds.                                                   |
-| `AI_SELF_TEST_ENV_PASSTHROUGH` | —            | Credential-like variables to keep anyway.                                              |
-| `AI_SELF_TEST_METRICS_PORT`    | —            | Expose Prometheus metrics on `127.0.0.1:<port>/metrics`.                               |
+| `RUNPROOF_RUNTIME`         | `process`    | Default sandbox runtime (`process` \| `docker`).                                       |
+| `RUNPROOF_NETWORK_MODE`    | `restricted` | `none` \| `restricted` \| `open`.                                                      |
+| `RUNPROOF_ALLOW_HOSTS`     | —            | Allowlist: hosts, `*.domain`, presets `@package-registries`, `@github`, `@playwright`. |
+| `RUNPROOF_TIMEOUT`         | `300`        | Default command timeout, in seconds.                                                   |
+| `RUNPROOF_ENV_PASSTHROUGH` | —            | Credential-like variables to keep anyway.                                              |
+| `RUNPROOF_METRICS_PORT`    | —            | Expose Prometheus metrics on `127.0.0.1:<port>/metrics`.                               |
 
 The complete list is in [`docs/mcp-tools.md`](docs/mcp-tools.md#config-env-vars).
 
@@ -260,7 +260,7 @@ The complete list is in [`docs/mcp-tools.md`](docs/mcp-tools.md#config-env-vars)
 The agent, the MCP server, or both can run in containers. The skill is plain Markdown and the server is a stdio process.
 
 ```bash
-docker build -f docker/mcp-server/Dockerfile -t ai-self-test-mcp:latest .
+docker build -f docker/mcp-server/Dockerfile -t runproof-mcp:latest .
 node apps/cli/dist/index.js install-config cursor --docker
 ```
 
@@ -290,7 +290,7 @@ pnpm test:e2e           # sample services, Playwright, Go
 
 ```
 apps/mcp-server/   MCP server, library entry point, and tests
-apps/cli/          ai-self-test CLI (run, doctor, install-config, install-skill, mcp)
+apps/cli/          runproof CLI (run, doctor, install-config, install-skill, mcp)
 skills/self-test/  the Skill: SKILL.md, references, playbooks, templates, workflows
 examples/          sample services (Node, Go, web) and contracts
 docker/            sandbox image, seccomp profile, MCP server image

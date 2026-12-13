@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getSandbox } from "../runtime/sandbox.js";
 import { runTest, runTestBatch, type TestRunOptions } from "../execution/test-runner.js";
-import { PARSERS } from "@ai-self-test/evidence";
+import { PARSERS } from "@runproof/evidence";
 
 const TestSpecSchema = z.object({
   type: z.enum(["unit", "integration", "api", "e2e", "custom"]),

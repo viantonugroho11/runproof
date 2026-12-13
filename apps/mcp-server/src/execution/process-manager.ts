@@ -48,7 +48,7 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
     // pidfile so stopProcess can signal the real process (killing the local
     // `docker exec` client alone would leave it running).
     const name = ensureContainer(sb);
-    const env = { ...(opts.env ?? {}), AI_SELF_TEST_SANDBOX: sb.id };
+    const env = { ...(opts.env ?? {}), RUNPROOF_SANDBOX: sb.id };
     // setsid gives the program its own process group (pgid = the pid we record), so
     // stopProcess can signal the whole tree; killing only `sh` would orphan children.
     const wrapped = `exec setsid -w /bin/sh -c 'echo $$ > /tmp/${id}.pid; exec /bin/sh -c "$1"' _ ${shq(opts.command)}`;
@@ -69,7 +69,7 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
   } else {
     child = spawn("/bin/sh", ["-c", opts.command], {
       cwd,
-      env: { ...sandboxEnv(sb), ...(opts.env ?? {}), AI_SELF_TEST_SANDBOX: sb.id },
+      env: { ...sandboxEnv(sb), ...(opts.env ?? {}), RUNPROOF_SANDBOX: sb.id },
       stdio: ["ignore", "pipe", "pipe"],
       // Own process group, so stopProcess can signal the whole tree. Otherwise
       // killing `sh` can leave the real program (and its port) running.

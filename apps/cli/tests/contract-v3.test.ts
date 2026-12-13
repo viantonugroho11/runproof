@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { ContractSchema, type Contract } from "../src/contract/schema.js";
 import { acFromSteps, loadContract, runContract } from "../src/contract/runner.js";
 import { mcpExecutor } from "../src/contract/executor.js";
-import type { ReportResult } from "@ai-self-test/evidence";
+import type { ReportResult } from "@runproof/evidence";
 import { repoRoot, serverJs } from "./helpers.js";
 
 const base = {

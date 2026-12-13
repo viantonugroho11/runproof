@@ -8,7 +8,7 @@ import { sandboxDestroy } from "../../src/tools/sandbox-destroy.js";
 import { testRun } from "../../src/tools/test-run.js";
 import { programRun, programStop } from "../../src/tools/program-run.js";
 import { httpRequest } from "../../src/tools/http-request.js";
-import { evaluate as assertTool } from "@ai-self-test/evidence";
+import { evaluate as assertTool } from "@runproof/evidence";
 import { prerequisite } from "../helpers.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));

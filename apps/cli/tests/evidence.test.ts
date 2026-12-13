@@ -143,7 +143,7 @@ describe("evidence: skill shim", () => {
   const env = { ...process.env, PATH: [path.dirname(process.execPath), "/usr/bin", "/bin"].join(path.delimiter) };
 
   it("report-diff --base/--head reads saved report files", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-diff-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-diff-"));
     const base = path.join(dir, "base.json");
     const head = path.join(dir, "head.json");
     await fs.writeFile(

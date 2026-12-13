@@ -82,7 +82,7 @@ describe("install-config", () => {
     const merged = mergeConfig(
       { mcpServers: { other: { command: "x" } }, theme: "dark" },
       configTarget("cursor"),
-      "ai-self-test",
+      "runproof",
       {
         command: "node",
         args: ["/s.js"],
@@ -90,7 +90,7 @@ describe("install-config", () => {
     );
     expect(merged).toEqual({
       theme: "dark",
-      mcpServers: { other: { command: "x" }, "ai-self-test": { command: "node", args: ["/s.js"] } },
+      mcpServers: { other: { command: "x" }, runproof: { command: "node", args: ["/s.js"] } },
     });
   });
 
@@ -105,12 +105,12 @@ describe("install-config", () => {
     expect(e.command).toBe("docker");
     expect(e.args).toContain("/Users/me/proj:/Users/me/proj");
     expect(e.args).toContain("/var/run/docker.sock:/var/run/docker.sock");
-    expect(e.args).toContain("AI_SELF_TEST_CACHE_DIR=/Users/me/proj/.sandbox/cache");
-    expect(e.args[e.args.length - 1]).toBe("ai-self-test-mcp:latest");
+    expect(e.args).toContain("RUNPROOF_CACHE_DIR=/Users/me/proj/.sandbox/cache");
+    expect(e.args[e.args.length - 1]).toBe("runproof-mcp:latest");
   });
 
   it("writes the file, backs up the previous one, and is idempotent", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-cfg-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-cfg-"));
     const file = path.join(dir, "mcp.json");
     await fs.writeFile(file, JSON.stringify({ mcpServers: { keep: { command: "k" } } }));
     const entry = { command: "node", args: ["/srv.js"] };
@@ -119,13 +119,13 @@ describe("install-config", () => {
     expect(first.backup).toBeDefined();
     expect(JSON.parse(await fs.readFile(first.backup!, "utf8"))).toEqual({ mcpServers: { keep: { command: "k" } } });
     const written = JSON.parse(await fs.readFile(file, "utf8"));
-    expect(Object.keys(written.mcpServers)).toEqual(["keep", "ai-self-test"]);
+    expect(Object.keys(written.mcpServers)).toEqual(["keep", "runproof"]);
     const second = await installConfig("cursor", entry, { file });
     expect(second.changed).toBe(false);
   });
 
   it("preserves restrictive permissions on the config and its backup", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-cfg-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-cfg-"));
     const file = path.join(dir, "mcp.json");
     await fs.writeFile(file, JSON.stringify({ mcpServers: { s: { env: { TOKEN: "x" } } } }), { mode: 0o600 });
     await fs.chmod(file, 0o600);
@@ -135,7 +135,7 @@ describe("install-config", () => {
   });
 
   it("refuses to overwrite a non-JSON config", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-cfg-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-cfg-"));
     const file = path.join(dir, "mcp.json");
     await fs.writeFile(file, "{ not json");
     await expect(installConfig("cursor", { command: "node", args: [] }, { file })).rejects.toThrow(/not valid JSON/);
@@ -146,7 +146,7 @@ describe("install-skill", () => {
   const skillSrc = path.join(repoRoot, "skills/self-test");
 
   it("symlinks the skill into the agent's skills dir and is idempotent", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "aist-home-"));
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-home-"));
     const r = await installSkill("cursor", skillSrc, { home });
     expect(r).toMatchObject({ path: path.join(home, ".cursor/skills/self-test"), mode: "symlink", changed: true });
     expect(await fs.readFile(path.join(r.path, "SKILL.md"), "utf8")).toContain("name: self-test");
@@ -155,14 +155,14 @@ describe("install-skill", () => {
   });
 
   it("copy mode can be re-run, but never clobbers a foreign skill", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "aist-home-"));
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-home-"));
     const r = await installSkill("agents", skillSrc, { home, copy: true });
     expect((await fs.lstat(r.path)).isSymbolicLink()).toBe(false);
     expect((await installSkill("agents", skillSrc, { home, copy: true })).changed).toBe(true);
     const foreign = path.join(home, ".codex/skills/self-test");
     await fs.mkdir(foreign, { recursive: true });
     await fs.writeFile(path.join(foreign, "SKILL.md"), "mine");
-    await expect(installSkill("codex", skillSrc, { home })).rejects.toThrow(/not installed by ai-self-test/);
+    await expect(installSkill("codex", skillSrc, { home })).rejects.toThrow(/not installed by runproof/);
     expect(await fs.readFile(path.join(foreign, "SKILL.md"), "utf8")).toBe("mine");
   });
 });
@@ -188,7 +188,7 @@ describe("cli binary", () => {
     expect((neg as { code: number }).code).toBe(1);
     expect(JSON.parse((neg as { stdout: string }).stdout).status).toBe("failed");
 
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "aist-bad-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "runproof-bad-"));
     await fs.writeFile(path.join(dir, "bad.yaml"), "name: x\nsteps:\n  - kind: nope\n");
     const bad = await run("node", [cliJs, "run", path.join(dir, "bad.yaml")]).catch(
       (e: { code: number; stderr: string }) => e,
@@ -200,6 +200,6 @@ describe("cli binary", () => {
   it("version and mcp-config", async () => {
     expect((await run("node", [cliJs, "version"])).stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     const cfg = JSON.parse((await run("node", [cliJs, "mcp-config"])).stdout);
-    expect(cfg.mcpServers["ai-self-test"].args[0]).toMatch(/mcp-server[/\\]dist[/\\]server\.js$/);
+    expect(cfg.mcpServers["runproof"].args[0]).toMatch(/mcp-server[/\\]dist[/\\]server\.js$/);
   });
 });

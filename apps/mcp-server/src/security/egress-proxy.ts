@@ -51,7 +51,7 @@ export function startEgressProxy(opts: EgressProxyOptions): Promise<EgressProxyH
     try {
       target = new URL(req.url ?? "");
     } catch {
-      res.writeHead(400, { "content-type": "text/plain" }).end("ai-self-test egress proxy: absolute URI required\n");
+      res.writeHead(400, { "content-type": "text/plain" }).end("runproof egress proxy: absolute URI required\n");
       return;
     }
     const port = Number(target.port || (target.protocol === "https:" ? 443 : 80));
@@ -59,8 +59,8 @@ export function startEgressProxy(opts: EgressProxyOptions): Promise<EgressProxyH
     if (!d.allowed) {
       deny(target.hostname, port, d.reason ?? "denied");
       res
-        .writeHead(403, { "content-type": "text/plain", "x-ai-self-test-proxy": "denied" })
-        .end(`ai-self-test egress proxy: ${d.reason}\n`);
+        .writeHead(403, { "content-type": "text/plain", "x-runproof-proxy": "denied" })
+        .end(`runproof egress proxy: ${d.reason}\n`);
       return;
     }
     opts.onDecision?.({ host: target.hostname, port, allowed: true });
@@ -79,7 +79,7 @@ export function startEgressProxy(opts: EgressProxyOptions): Promise<EgressProxyH
     );
     upstream.on("error", (err) => {
       if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
-      res.end(`ai-self-test egress proxy: upstream error: ${err.message}\n`);
+      res.end(`runproof egress proxy: upstream error: ${err.message}\n`);
     });
     req.pipe(upstream);
   });
@@ -94,7 +94,7 @@ export function startEgressProxy(opts: EgressProxyOptions): Promise<EgressProxyH
     if (!d.allowed) {
       deny(host, port, d.reason ?? "denied");
       clientSocket.end(
-        `HTTP/1.1 403 Forbidden\r\ncontent-type: text/plain\r\nx-ai-self-test-proxy: denied\r\n\r\nai-self-test egress proxy: ${d.reason}\r\n`,
+        `HTTP/1.1 403 Forbidden\r\ncontent-type: text/plain\r\nx-runproof-proxy: denied\r\n\r\nrunproof egress proxy: ${d.reason}\r\n`,
       );
       return;
     }

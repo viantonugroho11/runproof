@@ -7,8 +7,8 @@
 - Optional: Docker for the docker runtime, Chromium for browser checks, Go for Go projects.
 
 ```bash
-git clone https://github.com/viantonugroho11/tools-qa.git ai-self-test
-cd ai-self-test
+git clone https://github.com/viantonugroho11/tools-qa.git runproof
+cd runproof
 corepack enable && pnpm install && pnpm build
 ```
 
@@ -20,7 +20,7 @@ node apps/cli/dist/index.js install-skill  cursor    # cursor | claude | codex |
 node apps/cli/dist/index.js doctor                   # verifies node, docker, sandbox image, chromium, go
 ```
 
-Restart the client and the `ai-self-test` server appears with its tools. In the agent, ask it to _"self-test this change"_ or invoke `/self-test`.
+Restart the client and the `runproof` server appears with its tools. In the agent, ask it to _"self-test this change"_ or invoke `/self-test`.
 
 <details>
 <summary>Manual MCP configuration</summary>
@@ -28,9 +28,9 @@ Restart the client and the `ai-self-test` server appears with its tools. In the 
 ```json
 {
   "mcpServers": {
-    "ai-self-test": {
+    "runproof": {
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/ai-self-test/apps/mcp-server/dist/server.js"]
+      "args": ["/absolute/path/to/runproof/apps/mcp-server/dist/server.js"]
     }
   }
 }
@@ -45,7 +45,7 @@ Use an absolute path to `node`. GUI clients such as Cursor and Claude Desktop do
 
 ```bash
 (cd apps/mcp-server && npx playwright install chromium)   # browser_run
-docker build -t aist-sandbox:latest docker/sandbox           # runtime: "docker"
+docker build -t runproof-sandbox:latest docker/sandbox           # runtime: "docker"
 ```
 
 </details>

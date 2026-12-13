@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { BrowserStepSchema, PARSERS } from "@ai-self-test/evidence";
-import { AcItemSchema, TicketSchema, TicketSourceSchema } from "@ai-self-test/evidence";
+import { BrowserStepSchema, PARSERS } from "@runproof/evidence";
+import { AcItemSchema, TicketSchema, TicketSourceSchema } from "@runproof/evidence";
 
 const Level = z.enum(["unit", "integration", "api", "e2e", "custom"]);
 const Method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);

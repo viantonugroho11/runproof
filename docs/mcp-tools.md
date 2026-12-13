@@ -43,7 +43,7 @@ Every call goes through `callTool`, which does three things:
 
 ### report output
 
-Produced by `scripts/evidence report` / `ai-self-test evidence report` (and `ai-self-test run`), not by the server.
+Produced by `scripts/evidence report` / `runproof evidence report` (and `runproof run`), not by the server.
 
 - `status`: `failed` if anything failed. It is `partially_verified` if anything was not_run, blocked, unknown, flaky, or if nothing ran at all.
 - `summary` (with `flaky` and `llm_judgments`) and a `cases` summary.
@@ -64,7 +64,7 @@ Produced by `scripts/evidence report` / `ai-self-test evidence report` (and `ai-
 
 ## Assertion kinds
 
-Evaluated by `scripts/evidence assert` (`@ai-self-test/evidence`); the server's `assert` tool takes only the two snapshot kinds.
+Evaluated by `scripts/evidence assert` (`@runproof/evidence`); the server's `assert` tool takes only the two snapshot kinds.
 
 `equals`, `not_equals`, `contains`, `matches` (regex), `json_schema`, `http_status`, `json_path`, `exit_code`, `stdout_contains`, `stdout_not_contains`, `snapshot_matches`, `snapshot_update`.
 
@@ -115,48 +115,48 @@ Or write it by hand:
 ```json
 {
   "mcpServers": {
-    "ai-self-test": { "command": "node", "args": ["<repo>/apps/mcp-server/dist/server.js"] }
+    "runproof": { "command": "node", "args": ["<repo>/apps/mcp-server/dist/server.js"] }
   }
 }
 ```
 
-VS Code uses `{"servers": {"ai-self-test": {"type": "stdio", …}}}` in `.vscode/mcp.json`. For the Docker variant, see [docker.md](docker.md).
+VS Code uses `{"servers": {"runproof": {"type": "stdio", …}}}` in `.vscode/mcp.json`. For the Docker variant, see [docker.md](docker.md).
 
 ## Config env vars
 
 | Variable                                            | Default                       | Purpose                                                                              |
 | --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| `AI_SELF_TEST_RUNTIME`                              | `process`                     | default runtime                                                                      |
-| `AI_SELF_TEST_TIMEOUT`                              | `300`                         | default command timeout (s)                                                          |
-| `AI_SELF_TEST_ARTIFACTS_DIR`                        | `.sandbox/artifacts`          | relative to the workspace                                                            |
-| `AI_SELF_TEST_NETWORK_MODE`                         | `restricted`                  | `none` / `restricted` / `open`                                                       |
-| `AI_SELF_TEST_ALLOW_HOSTS`                          | —                             | comma list; `*.example.com`; presets `@package-registries`, `@github`, `@playwright` |
-| `AI_SELF_TEST_ALLOW_PROD`                           | —                             | `1` lifts the production guard (http_request, browser_run, egress proxy)             |
-| `AI_SELF_TEST_EGRESS_PROXY`                         | `1`                           | per-sandbox allowlist proxy when `restricted`                                        |
-| `AI_SELF_TEST_PROXY_BIND`                           | `127.0.0.1`                   | proxy listen address                                                                 |
-| `AI_SELF_TEST_PROXY_CONTAINER_HOST`                 | `host.docker.internal`        | proxy host as seen from docker sandboxes                                             |
-| `AI_SELF_TEST_ENV_SCRUB`                            | `1`                           | `0` passes credential-looking host env vars through                                  |
-| `AI_SELF_TEST_ENV_PASSTHROUGH`                      | —                             | comma list of env var names to keep despite scrubbing                                |
-| `AI_SELF_TEST_REDACT_PATTERNS`                      | —                             | `<name>::<regex>[;…]` extra output redaction patterns                                |
-| `AI_SELF_TEST_RETRY_BUDGET`                         | `3`                           | identical `test_run` calls per window                                                |
-| `AI_SELF_TEST_RETRY_WINDOW_SECONDS`                 | `60`                          | retry budget window                                                                  |
-| `AI_SELF_TEST_CACHE` / `AI_SELF_TEST_CACHE_DIR`     | `1` / `~/.cache/ai-self-test` | shared package-manager caches (docker runtime)                                       |
-| `AI_SELF_TEST_DOCKER_IMAGE`                         | `aist-sandbox:latest`         | sandbox image                                                                        |
-| `AI_SELF_TEST_HOST_PATH_MAP`                        | —                             | `/server/path=/host/path;…` when the server runs in a container                      |
-| `AI_SELF_TEST_DOCKER_PUBLISH_HOST`                  | `127.0.0.1`                   | interface for `sandbox_create.ports`                                                 |
-| `AI_SELF_TEST_DOCKER_MATCH_USER`                    | `1`                           | run sandbox containers as the invoking uid:gid (Linux)                               |
-| `AI_SELF_TEST_SECCOMP_PROFILE`                      | —                             | seccomp JSON (e.g. `docker/sandbox/seccomp-hardened.json`)                           |
-| `AI_SELF_TEST_METRICS_PORT` / `_HOST`               | — / `127.0.0.1`               | Prometheus `/metrics` endpoint                                                       |
-| `AI_SELF_TEST_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | —                             | OpenAI-compatible endpoint for `semantic_evaluate`                                   |
+| `RUNPROOF_RUNTIME`                              | `process`                     | default runtime                                                                      |
+| `RUNPROOF_TIMEOUT`                              | `300`                         | default command timeout (s)                                                          |
+| `RUNPROOF_ARTIFACTS_DIR`                        | `.sandbox/artifacts`          | relative to the workspace                                                            |
+| `RUNPROOF_NETWORK_MODE`                         | `restricted`                  | `none` / `restricted` / `open`                                                       |
+| `RUNPROOF_ALLOW_HOSTS`                          | —                             | comma list; `*.example.com`; presets `@package-registries`, `@github`, `@playwright` |
+| `RUNPROOF_ALLOW_PROD`                           | —                             | `1` lifts the production guard (http_request, browser_run, egress proxy)             |
+| `RUNPROOF_EGRESS_PROXY`                         | `1`                           | per-sandbox allowlist proxy when `restricted`                                        |
+| `RUNPROOF_PROXY_BIND`                           | `127.0.0.1`                   | proxy listen address                                                                 |
+| `RUNPROOF_PROXY_CONTAINER_HOST`                 | `host.docker.internal`        | proxy host as seen from docker sandboxes                                             |
+| `RUNPROOF_ENV_SCRUB`                            | `1`                           | `0` passes credential-looking host env vars through                                  |
+| `RUNPROOF_ENV_PASSTHROUGH`                      | —                             | comma list of env var names to keep despite scrubbing                                |
+| `RUNPROOF_REDACT_PATTERNS`                      | —                             | `<name>::<regex>[;…]` extra output redaction patterns                                |
+| `RUNPROOF_RETRY_BUDGET`                         | `3`                           | identical `test_run` calls per window                                                |
+| `RUNPROOF_RETRY_WINDOW_SECONDS`                 | `60`                          | retry budget window                                                                  |
+| `RUNPROOF_CACHE` / `RUNPROOF_CACHE_DIR`     | `1` / `~/.cache/runproof` | shared package-manager caches (docker runtime)                                       |
+| `RUNPROOF_DOCKER_IMAGE`                         | `runproof-sandbox:latest`         | sandbox image                                                                        |
+| `RUNPROOF_HOST_PATH_MAP`                        | —                             | `/server/path=/host/path;…` when the server runs in a container                      |
+| `RUNPROOF_DOCKER_PUBLISH_HOST`                  | `127.0.0.1`                   | interface for `sandbox_create.ports`                                                 |
+| `RUNPROOF_DOCKER_MATCH_USER`                    | `1`                           | run sandbox containers as the invoking uid:gid (Linux)                               |
+| `RUNPROOF_SECCOMP_PROFILE`                      | —                             | seccomp JSON (e.g. `docker/sandbox/seccomp-hardened.json`)                           |
+| `RUNPROOF_METRICS_PORT` / `_HOST`               | — / `127.0.0.1`               | Prometheus `/metrics` endpoint                                                       |
+| `RUNPROOF_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | —                             | OpenAI-compatible endpoint for `semantic_evaluate`                                   |
 
 ## Metrics
 
-With `AI_SELF_TEST_METRICS_PORT` set, the server exposes these series:
+With `RUNPROOF_METRICS_PORT` set, the server exposes these series:
 
-- `aist_tool_calls_total{tool,status}`
-- `aist_tool_duration_seconds{tool}` (histogram)
-- `aist_policy_denials_total{kind}`, where `kind` is one of `command`, `filesystem`, `network`, `production_url`, `egress`, `retry_budget`
-- `aist_sandboxes_live`, `aist_processes_live`, `aist_services_live`
+- `runproof_tool_calls_total{tool,status}`
+- `runproof_tool_duration_seconds{tool}` (histogram)
+- `runproof_policy_denials_total{kind}`, where `kind` is one of `command`, `filesystem`, `network`, `production_url`, `egress`, `retry_budget`
+- `runproof_sandboxes_live`, `runproof_processes_live`, `runproof_services_live`
 
 ## Removed tools
 
@@ -174,6 +174,6 @@ Removed in 0.5.0 (deprecated in #37). The server answers `unknown tool` for them
 | `scope_from_changes`   | `command_run` (`git diff --name-status`) and `test_discover` for the inputs, then `scripts/evidence scope`                             |
 | `project_detect`       | `test_discover` plus `command_run` to read the manifests; the agent classifies them                                                    |
 | `semantic_evaluate`    | No tool. The agent judges narrative criteria itself and records the result as `llm_judgment` evidence.                                 |
-| `contract_run`         | A Skill workflow (`workflows/*.yaml`) driving executor tools, then `scripts/evidence report`. The CLI keeps `ai-self-test run`.        |
+| `contract_run`         | A Skill workflow (`workflows/*.yaml`) driving executor tools, then `scripts/evidence report`. The CLI keeps `runproof run`.        |
 
-`scripts/evidence` is `skills/self-test/scripts/evidence`, a shim for `ai-self-test evidence` ([scripts/README.md](../skills/self-test/scripts/README.md)).
+`scripts/evidence` is `skills/self-test/scripts/evidence`, a shim for `runproof evidence` ([scripts/README.md](../skills/self-test/scripts/README.md)).

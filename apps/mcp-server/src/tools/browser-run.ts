@@ -2,12 +2,12 @@ import { z } from "zod";
 import path from "node:path";
 import { getSandbox } from "../runtime/sandbox.js";
 import { saveArtifact } from "../execution/artifact-manager.js";
-import type { Artifact } from "@ai-self-test/evidence";
+import type { Artifact } from "@runproof/evidence";
 import { checkProductionUrl } from "../security/command-policy.js";
 import { evaluateHost } from "../security/network-policy.js";
 import { record } from "../execution/timeline.js";
 import { metrics } from "../observability/metrics.js";
-import { BrowserStepSchema } from "@ai-self-test/evidence";
+import { BrowserStepSchema } from "@runproof/evidence";
 
 export { BrowserStepSchema };
 

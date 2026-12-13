@@ -52,7 +52,7 @@ export async function kafkaProduce(input: KafkaProduceInput) {
   if (denied) return { status: "blocked", reason: denied };
   const mod = await loadKafka();
   if (!mod) return { status: "not_run", reason: "kafkajs not installed" };
-  const kafka = new mod.Kafka({ clientId: "ai-self-test", brokers: input.brokers });
+  const kafka = new mod.Kafka({ clientId: "runproof", brokers: input.brokers });
   const producer = kafka.producer();
   await producer.connect();
   try {
@@ -67,7 +67,7 @@ export const KafkaConsumeInputSchema = z.object({
   sandbox_id: z.string(),
   brokers: z.array(z.string()).min(1),
   topic: z.string(),
-  group_id: z.string().default("ai-self-test"),
+  group_id: z.string().default("runproof"),
   max_messages: z.number().int().positive().default(10),
   timeout_ms: z.number().int().positive().default(10_000),
   from_beginning: z.boolean().default(true),
@@ -81,7 +81,7 @@ export async function kafkaConsume(input: KafkaConsumeInput) {
   if (denied) return { status: "blocked", reason: denied };
   const mod = await loadKafka();
   if (!mod) return { status: "not_run", reason: "kafkajs not installed" };
-  const kafka = new mod.Kafka({ clientId: "ai-self-test", brokers: input.brokers });
+  const kafka = new mod.Kafka({ clientId: "runproof", brokers: input.brokers });
   const consumer = kafka.consumer({ groupId: input.group_id });
   await consumer.connect();
   const collected: Array<{ key: string | null; value: string | null }> = [];

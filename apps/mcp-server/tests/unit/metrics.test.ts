@@ -8,14 +8,14 @@ describe("prometheus exposition", () => {
     m.toolCalls.inc({ tool: "test_run", status: "ok" });
     m.toolDuration.observe({ tool: "test_run" }, 0.2);
     m.policyDenials.inc({ kind: "egress" });
-    m.gauge("aist_sandboxes_live", "Live sandboxes.", () => 3);
+    m.gauge("runproof_sandboxes_live", "Live sandboxes.", () => 3);
     const out = m.render();
-    expect(out).toContain('aist_tool_calls_total{status="ok",tool="test_run"} 2');
-    expect(out).toContain('aist_tool_duration_seconds_bucket{tool="test_run",le="0.5"} 1');
-    expect(out).toContain('aist_tool_duration_seconds_bucket{tool="test_run",le="0.1"} 0');
-    expect(out).toContain('aist_tool_duration_seconds_count{tool="test_run"} 1');
-    expect(out).toContain('aist_policy_denials_total{kind="egress"} 1');
-    expect(out).toContain("# TYPE aist_sandboxes_live gauge\naist_sandboxes_live 3");
+    expect(out).toContain('runproof_tool_calls_total{status="ok",tool="test_run"} 2');
+    expect(out).toContain('runproof_tool_duration_seconds_bucket{tool="test_run",le="0.5"} 1');
+    expect(out).toContain('runproof_tool_duration_seconds_bucket{tool="test_run",le="0.1"} 0');
+    expect(out).toContain('runproof_tool_duration_seconds_count{tool="test_run"} 1');
+    expect(out).toContain('runproof_policy_denials_total{kind="egress"} 1');
+    expect(out).toContain("# TYPE runproof_sandboxes_live gauge\nrunproof_sandboxes_live 3");
   });
 
   it("serves /metrics over HTTP", async () => {

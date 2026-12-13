@@ -13,14 +13,14 @@ describe("config", () => {
   });
   it("parses env overrides", () => {
     const c = loadConfig({
-      AI_SELF_TEST_RUNTIME: "docker",
-      AI_SELF_TEST_TIMEOUT: "42",
-      AI_SELF_TEST_ALLOW_HOSTS: "a.test, b.test ,",
-      AI_SELF_TEST_EGRESS_PROXY: "0",
-      AI_SELF_TEST_RETRY_BUDGET: "5",
-      AI_SELF_TEST_METRICS_PORT: "9464",
-      AI_SELF_TEST_HOST_PATH_MAP: "/workspace=/Users/me/proj;/cache=/Users/me/.cache",
-      AI_SELF_TEST_DOCKER_IMAGE: "my/sandbox:1",
+      RUNPROOF_RUNTIME: "docker",
+      RUNPROOF_TIMEOUT: "42",
+      RUNPROOF_ALLOW_HOSTS: "a.test, b.test ,",
+      RUNPROOF_EGRESS_PROXY: "0",
+      RUNPROOF_RETRY_BUDGET: "5",
+      RUNPROOF_METRICS_PORT: "9464",
+      RUNPROOF_HOST_PATH_MAP: "/workspace=/Users/me/proj;/cache=/Users/me/.cache",
+      RUNPROOF_DOCKER_IMAGE: "my/sandbox:1",
     });
     expect(c.defaultRuntime).toBe("docker");
     expect(c.defaultTimeoutSeconds).toBe(42);

@@ -7,30 +7,30 @@ import { fileURLToPath } from "node:url";
 import { runContractFile } from "./contract/runner.js";
 import { mcpExecutor } from "./contract/executor.js";
 import { VERSION } from "./version.js";
-import { loadConfig } from "@ai-self-test/mcp-server/config";
+import { loadConfig } from "@runproof/mcp-server/config";
 import { CLIENTS, installConfig, serverEntry, type Client } from "./install-config.js";
 import { formatSummary, toJUnit, type CliReport } from "./format.js";
 import { parseFlags, parseVars, type Flags } from "./flags.js";
 import { SKILL_TARGETS, installSkill, type SkillTarget } from "./install-skill.js";
 import { EVIDENCE_USAGE, runEvidence } from "./evidence.js";
 
-const USAGE = `ai-self-test v${VERSION} — self-test toolkit CLI
+const USAGE = `runproof v${VERSION} — self-test toolkit CLI
 
 Usage:
-  ai-self-test run <contract.yaml> [--out report.json] [--junit junit.xml] [--workspace <dir>] [--var k=v]... [--quiet]
+  runproof run <contract.yaml> [--out report.json] [--junit junit.xml] [--workspace <dir>] [--var k=v]... [--quiet]
       Execute a self-test contract (v1 or v2). JSON report on stdout, human summary on stderr.
       Exit 0 = passed | partially_verified (unless --strict), 1 = failed, 2 = usage/contract error.
-  ai-self-test doctor                        Check host prerequisites (node, docker, image, playwright, go)
-  ai-self-test mcp                           Start the MCP server on stdio (same as ai-self-test-mcp)
-  ai-self-test mcp-config [--docker]         Print a client config snippet
-  ai-self-test install-config <client> [--docker] [--dry-run] [--file <path>] [--name <server-name>]
+  runproof doctor                        Check host prerequisites (node, docker, image, playwright, go)
+  runproof mcp                           Start the MCP server on stdio (same as runproof-mcp)
+  runproof mcp-config [--docker]         Print a client config snippet
+  runproof install-config <client> [--docker] [--dry-run] [--file <path>] [--name <server-name>]
       Write the server into a client's config (backup first). Clients: ${CLIENTS.join(", ")}
-  ai-self-test install-skill <agent> [--copy] [--source <dir>]
+  runproof install-skill <agent> [--copy] [--source <dir>]
       Make the self-test skill discoverable (symlink by default). Agents: ${SKILL_TARGETS.join(", ")}
-  ai-self-test evidence <command> [...]      Turn collected evidence into results (the Skill's scripts)
+  runproof evidence <command> [...]      Turn collected evidence into results (the Skill's scripts)
       Commands: extract-ac, detect-ticket, scope, parse-results, assert, report, report-diff, baseline-key
-      Run "ai-self-test evidence help" for inputs and outputs.
-  ai-self-test version                       Print version
+      Run "runproof evidence help" for inputs and outputs.
+  runproof version                       Print version
 
 Env vars: see docs/mcp-tools.md#config-env-vars
 `;
@@ -43,7 +43,7 @@ function usage(code = 2): never {
 function serverJsPath(): string {
   const require = createRequire(import.meta.url);
   try {
-    return require.resolve("@ai-self-test/mcp-server/server");
+    return require.resolve("@runproof/mcp-server/server");
   } catch {
     return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../mcp-server/dist/server.js");
   }
@@ -55,7 +55,7 @@ async function run(flags: Flags): Promise<number> {
   let rep: CliReport;
   // The contract runs through the MCP server (a child process): it executes, the CLI judges.
   const exec = await mcpExecutor(serverJsPath()).catch((err: unknown) => {
-    process.stderr.write(`ai-self-test: cannot start the MCP server: ${err instanceof Error ? err.message : err}\n`);
+    process.stderr.write(`runproof: cannot start the MCP server: ${err instanceof Error ? err.message : err}\n`);
     return undefined;
   });
   if (!exec) return 2;
@@ -69,7 +69,7 @@ async function run(flags: Flags): Promise<number> {
             process.stderr.write(`  [${String(i + 1).padStart(2)}] ${step.kind.padEnd(13)} ${outcome}\n`),
     })) as unknown as CliReport;
   } catch (err) {
-    process.stderr.write(`ai-self-test: ${err instanceof Error ? err.message : err}\n`);
+    process.stderr.write(`runproof: ${err instanceof Error ? err.message : err}\n`);
     return 2;
   } finally {
     await exec.close().catch(() => undefined);
@@ -216,7 +216,7 @@ async function main() {
       break;
     case "mcp":
     case "dev":
-      await import("@ai-self-test/mcp-server/server");
+      await import("@runproof/mcp-server/server");
       break;
     case "mcp-config": {
       const entry = serverEntry({
@@ -224,7 +224,7 @@ async function main() {
         docker: !!flags.docker,
         image: typeof flags.image === "string" ? flags.image : undefined,
       });
-      process.stdout.write(JSON.stringify({ mcpServers: { "ai-self-test": entry } }, null, 2) + "\n");
+      process.stdout.write(JSON.stringify({ mcpServers: { runproof: entry } }, null, 2) + "\n");
       process.exit(0);
       break;
     }
@@ -287,6 +287,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  process.stderr.write(`ai-self-test: ${err instanceof Error ? err.message : err}\n`);
+  process.stderr.write(`runproof: ${err instanceof Error ? err.message : err}\n`);
   process.exit(1);
 });

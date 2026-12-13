@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { unifiedDiff } from "@ai-self-test/evidence";
+import { unifiedDiff } from "@runproof/evidence";
 import { evaluateSnapshot, serializeSnapshot, snapshotPath } from "../../src/testing/snapshot.js";
 import { tmpWorkspace } from "../helpers.js";
 

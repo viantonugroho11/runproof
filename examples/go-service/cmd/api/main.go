@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ai-self-test/example-go-service/internal/order"
+	"github.com/runproof/example-go-service/internal/order"
 )
 
 var (

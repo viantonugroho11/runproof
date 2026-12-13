@@ -61,7 +61,7 @@ export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResu
 
   return new Promise<RunResult>((resolve) => {
     const started = Date.now();
-    const env = { ...sandboxEnv(sb), ...(opts.env ?? {}), AI_SELF_TEST_SANDBOX: sb.id };
+    const env = { ...sandboxEnv(sb), ...(opts.env ?? {}), RUNPROOF_SANDBOX: sb.id };
     const child = spawn("/bin/sh", ["-c", opts.command], {
       cwd,
       env,
@@ -114,7 +114,7 @@ export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResu
 
 async function runInDocker(sb: Sandbox, opts: RunOptions, timeoutSec: number): Promise<RunResult> {
   const started = Date.now();
-  const env = { ...(opts.env ?? {}), AI_SELF_TEST_SANDBOX: sb.id, NODE_ENV: process.env.NODE_ENV ?? "test" };
+  const env = { ...(opts.env ?? {}), RUNPROOF_SANDBOX: sb.id, NODE_ENV: process.env.NODE_ENV ?? "test" };
   try {
     const r = await dockerExec(sb, opts.command, timeoutSec, env, opts.cwd);
     const durationMs = Date.now() - started;

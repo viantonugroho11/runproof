@@ -89,7 +89,7 @@ skills/self-test/scripts/<x>]`, and the result carries
    `featureOf`/`matchTests`, `diffReports`/`ticketKey`. Fix the blocker:
    `contract/schema.ts` imports `BrowserStepSchema` from `tools/browser-run.ts`
    — move schemas to a `schemas/` module. Tools re-import; no behaviour change.
-2. **Scripts.** ✅ Done (#36): `ai-self-test evidence <cmd>` + `skills/self-test/scripts/evidence`; `report` composition moved to `packages/evidence` (`buildReport`). Originally: add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
+2. **Scripts.** ✅ Done (#36): `runproof evidence <cmd>` + `skills/self-test/scripts/evidence`; `report` composition moved to `packages/evidence` (`buildReport`). Originally: add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
    built from `packages/evidence`. Unit tests reuse existing ones
    (`ac-extract`, `ac-matrix`, `report`, `scope-from-changes`, `ticket-detect`,
    `baseline-ticket`).
@@ -99,7 +99,7 @@ skills/self-test/scripts/<x>]`, and the result carries
 5. **CLI.** ✅ Done: the contract runner moved to `apps/cli/src/contract/` and
    executes every step as an MCP tool call on a child server process
    (`executor.ts`); verdicts come from `packages/evidence`. The only server
-   import left is the public config loader (`@ai-self-test/mcp-server/config`).
+   import left is the public config loader (`@runproof/mcp-server/config`).
 6. **Remove.** ✅ Done ahead of 1.0, at the maintainer's request: the ten
    tools and the `AI_SELF_TEST_LEGACY_TOOLS` flag are gone; `assert` keeps the
    snapshot kinds. The server has 21 executor tools.
@@ -113,7 +113,7 @@ tests for the kept ones in step 1.
 ## Open questions
 
 - ~~Script runtime~~ — decided in step 2: one CLI subcommand,
-  `ai-self-test evidence <cmd>`, with `skills/self-test/scripts/evidence` as the
+  `runproof evidence <cmd>`, with `skills/self-test/scripts/evidence` as the
   shim. Table rows above that say `scripts/<x>` mean `scripts/evidence <x>`.
 - Does `project_detect` stay as a cheap executor read (it is fs-only)?
   Proposal: move, since classification is logic and the agent can read files.
