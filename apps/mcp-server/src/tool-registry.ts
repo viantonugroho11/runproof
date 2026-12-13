@@ -54,7 +54,75 @@ function def<S extends z.ZodTypeAny>(
   return { name, description, schema, handler: handler as ToolDef["handler"] };
 }
 
+/**
+ * Logic-only tools: they interpret evidence instead of executing anything. Each one now has a
+ * replacement on the Skill side (scripts/evidence, built on @ai-self-test/evidence) or belongs to
+ * the agent's own judgment. They keep working unchanged until v1.0; see docs/rfc-thin-mcp.md.
+ */
+export const DEPRECATED_SINCE = "0.5.0";
+export const REMOVED_IN = "1.0.0";
+
+interface Deprecation {
+  replacement: string;
+  /** When set, only calls for which this returns true are deprecated (e.g. assert keeps snapshots). */
+  appliesTo?: (input: Record<string, unknown>) => boolean;
+}
+
+export const DEPRECATED_TOOLS: Record<string, Deprecation> = {
+  assert: {
+    replacement:
+      "scripts/evidence assert (snapshot_* kinds stay on this tool: they read and write the sandbox workspace)",
+    appliesTo: (i) => i.kind !== "snapshot_matches" && i.kind !== "snapshot_update",
+  },
+  file_assert: { replacement: "command_run to read the file, then scripts/evidence assert" },
+  report: { replacement: "scripts/evidence report (pass timeline_get output as `timeline`)" },
+  report_diff: { replacement: "scripts/evidence report-diff" },
+  baseline_save: {
+    replacement: "scripts/evidence baseline-key, then command_run to write .sandbox/history/<key>.json",
+  },
+  ac_extract: { replacement: "scripts/evidence extract-ac" },
+  ticket_detect: {
+    replacement: "command_run (git branch --show-current, git log) for the texts, then scripts/evidence detect-ticket",
+  },
+  scope_from_changes: {
+    replacement: "command_run (git diff --name-status) and test_discover for the inputs, then scripts/evidence scope",
+  },
+  project_detect: { replacement: "test_discover plus command_run to read the manifests; classify them yourself" },
+  semantic_evaluate: {
+    replacement: "none: judge narrative criteria yourself and record the conclusion as llm_judgment evidence",
+  },
+  contract_run: {
+    replacement:
+      "a Skill workflow (workflows/*.yaml) driving executor tools, then scripts/evidence report; the CLI keeps `ai-self-test run`",
+  },
+};
+
+function deprecationNote(name: string): string {
+  return `[DEPRECATED since ${DEPRECATED_SINCE}, removed in ${REMOVED_IN}. Use instead: ${DEPRECATED_TOOLS[name]!.replacement}.] `;
+}
+
+/** Mark a logic-only tool: prefix its description and tag object results with `deprecated`. */
+function markDeprecated(t: ToolDef): ToolDef {
+  const d = DEPRECATED_TOOLS[t.name];
+  if (!d) return t;
+  const handler = async (input: never) => {
+    const result = await t.handler(input);
+    const applies = d.appliesTo ? d.appliesTo(input as Record<string, unknown>) : true;
+    if (!applies || result === null || typeof result !== "object" || Array.isArray(result)) return result;
+    return {
+      ...(result as Record<string, unknown>),
+      deprecated: { since: DEPRECATED_SINCE, removed_in: REMOVED_IN, replacement: d.replacement },
+    };
+  };
+  return { ...t, description: deprecationNote(t.name) + t.description, handler: handler as ToolDef["handler"] };
+}
+
 export function buildTools(cfg: ServerConfig): ToolDef[] {
+  const tools = allTools(cfg).map(markDeprecated);
+  return cfg.legacyTools ? tools : tools.filter((t) => !(t.name in DEPRECATED_TOOLS));
+}
+
+function allTools(cfg: ServerConfig): ToolDef[] {
   return [
     def(
       "project_detect",

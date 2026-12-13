@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Deprecated
+
+- Eleven logic-only MCP tools are deprecated and will be removed in 1.0.0: `assert` (value kinds; `snapshot_*` stay), `file_assert`, `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `semantic_evaluate` and `contract_run`. They keep working unchanged. Their descriptions start with `[DEPRECATED …]`, and object results carry `deprecated: { since, removed_in, replacement }`. Replacements are listed in [docs/mcp-tools.md](docs/mcp-tools.md#deprecated-tools). Step 3 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+- New env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1`). Set it to `0` to hide those tools now (20 tools remain).
+
 ### Added
 
 - `ai-self-test evidence <command>`: Skill-side evidence scripts built on `@ai-self-test/evidence`. The commands are `extract-ac`, `detect-ticket`, `scope`, `parse-results`, `assert`, `report`, `report-diff` and `baseline-key`. Each one reads JSON or raw output from `--in` or stdin and writes JSON to stdout. Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `skills/self-test/scripts/evidence` is a shim that calls the CLI from `PATH`, or from the checkout the skill was installed from. Step 2 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
