@@ -6,7 +6,8 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ### Security
 
-- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, except zod (GHSA-mrhx-c7xc-m3w5), which has no 3.x fix.
+- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, including zod GHSA-mrhx-c7xc-m3w5.
+- Upgrade zod 3 → `^4.6.7` (GHSA-mrhx-c7xc-m3w5 has no 3.x fix). MCP tool input schemas are now generated with zod's own `z.toJSONSchema` (draft-07, input side), which replaces the hand-written converter that read zod 3 internals. Object-typed config defaults use `.prefault({})`, so nested field defaults still apply.
 
 ### Changed
 

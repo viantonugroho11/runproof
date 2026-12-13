@@ -6,7 +6,7 @@ export const CommandRunInputSchema = z.object({
   sandbox_id: z.string(),
   command: z.string(),
   timeout_seconds: z.number().int().positive().optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
   cwd: z.string().optional(),
 });
 
