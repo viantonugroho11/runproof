@@ -76,8 +76,8 @@ Result: **31 → 20 MCP tools** after v1.0.
 2. The tool description is prefixed `[DEPRECATED — removed in v1.0; use
    skills/self-test/scripts/<x>]`, and the result carries
    `"deprecated": { "since": "0.5.0", "replacement": "scripts/<x>" }`.
-3. New config flag `tools.legacy: true|false` (default `true` in 0.5,
-   `false` in 0.9, gone in 1.0) hides deprecated tools from `tools/list`.
+3. Env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1` in 0.5, `0` in 0.9, gone in
+   1.0); `0` hides deprecated tools from `tools/list` and refuses calls to them.
 4. CHANGELOG `Deprecated` section lists all 11 tools.
 
 ## Migration steps (one PR each)
@@ -88,11 +88,11 @@ Result: **31 → 20 MCP tools** after v1.0.
    `featureOf`/`matchTests`, `diffReports`/`ticketKey`. Fix the blocker:
    `contract/schema.ts` imports `BrowserStepSchema` from `tools/browser-run.ts`
    — move schemas to a `schemas/` module. Tools re-import; no behaviour change.
-2. **Scripts.** ✅ Done: `ai-self-test evidence <cmd>` + `skills/self-test/scripts/evidence`; `report` composition moved to `packages/evidence` (`buildReport`). Originally: add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
+2. **Scripts.** ✅ Done (#36): `ai-self-test evidence <cmd>` + `skills/self-test/scripts/evidence`; `report` composition moved to `packages/evidence` (`buildReport`). Originally: add `skills/self-test/scripts/*` (Node, JSON in/out, `--help`),
    built from `packages/evidence`. Unit tests reuse existing ones
    (`ac-extract`, `ac-matrix`, `report`, `scope-from-changes`, `ticket-detect`,
    `baseline-ticket`).
-3. **Deprecate.** Mark the 11 tools, add the `legacy` flag and metadata.
+3. **Deprecate.** ✅ Done: the 11 tools are marked (description prefix + `deprecated` result metadata), and the flag is the env var `AI_SELF_TEST_LEGACY_TOOLS` (default `1`). `assert` is deprecated for value kinds only: `snapshot_*` kinds read and write the sandbox workspace, so they are executor work and stay.
 4. **SKILL.md + workflows.** Rewrite flow: executor tools → scripts → report.
    Update `references/tool-cookbook.md`, `evidence.md`, `reporting.md`.
 5. **CLI.** Stop importing mcp-server internals (`apps/cli/src/index.ts:7`);

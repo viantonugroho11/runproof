@@ -44,7 +44,7 @@ scripts/evidence extract-ac < ticket.md       # acceptance criteria from ticket 
 scripts/evidence help                         # every command, its input and its output
 ```
 
-The logic-only MCP tools (`report`, `assert`, `report_diff`, `ac_extract`, `ticket_detect`, `scope_from_changes`) compute the same results from the same library and will be deprecated in favour of these scripts ([RFC](../../docs/rfc-thin-mcp.md)).
+The logic-only MCP tools (`report`, `assert`, `report_diff`, `ac_extract`, `ticket_detect`, `scope_from_changes`) compute the same results from the same library, and they are **deprecated** in favour of these scripts (removed in 1.0). Their results carry `deprecated.replacement`; follow it. `project_detect`, `file_assert`, `baseline_save`, `semantic_evaluate` and `contract_run` are deprecated too. See [Deprecated tools](../../docs/mcp-tools.md#deprecated-tools).
 
 ## Phase 1 — Understand
 

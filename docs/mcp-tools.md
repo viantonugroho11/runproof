@@ -10,6 +10,8 @@ Every call goes through `callTool`, which does three things:
 
 ## Tools
 
+> **Deprecated since 0.5.0, removed in 1.0.0:** `assert` (value kinds; `snapshot_*` stay), `file_assert`, `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `semantic_evaluate`, `contract_run`. These tools interpret evidence instead of executing anything, which is the Skill's job. They still work unchanged. Their descriptions start with `[DEPRECATED …]`, and every object result carries `deprecated: { since, removed_in, replacement }`. Set `AI_SELF_TEST_LEGACY_TOOLS=0` to hide them now. See [Deprecated tools](#deprecated-tools) and [docs/rfc-thin-mcp.md](rfc-thin-mcp.md).
+
 | Tool | Purpose |
 | --- | --- |
 | `project_detect` | Detect languages, test frameworks, infra, and scripts in a workspace. |
@@ -136,6 +138,7 @@ VS Code uses `{"servers": {"ai-self-test": {"type": "stdio", …}}}` in `.vscode
 | `AI_SELF_TEST_NETWORK_MODE` | `restricted` | `none` / `restricted` / `open` |
 | `AI_SELF_TEST_ALLOW_HOSTS` | — | comma list; `*.example.com`; presets `@package-registries`, `@github`, `@playwright` |
 | `AI_SELF_TEST_ALLOW_PROD` | — | `1` lifts the production guard (http_request, browser_run, egress proxy) |
+| `AI_SELF_TEST_LEGACY_TOOLS` | `1` | `0` hides the [deprecated tools](#deprecated-tools) from `tools/list` and refuses calls to them |
 | `AI_SELF_TEST_EGRESS_PROXY` | `1` | per-sandbox allowlist proxy when `restricted` |
 | `AI_SELF_TEST_PROXY_BIND` | `127.0.0.1` | proxy listen address |
 | `AI_SELF_TEST_PROXY_CONTAINER_HOST` | `host.docker.internal` | proxy host as seen from docker sandboxes |
@@ -161,3 +164,21 @@ With `AI_SELF_TEST_METRICS_PORT` set, the server exposes these series:
 - `aist_tool_duration_seconds{tool}` (histogram)
 - `aist_policy_denials_total{kind}`, where `kind` is one of `command`, `filesystem`, `network`, `production_url`, `egress`, `retry_budget`
 - `aist_sandboxes_live`, `aist_processes_live`, `aist_services_live`
+
+## Deprecated tools
+
+| Tool | Use instead |
+| --- | --- |
+| `assert` (value kinds) | `scripts/evidence assert`. `snapshot_matches` / `snapshot_update` stay on `assert`, because they read and write the sandbox workspace. |
+| `file_assert` | `command_run` to read the file, then `scripts/evidence assert` |
+| `report` | `scripts/evidence report`; pass `timeline_get` output as `timeline` |
+| `report_diff` | `scripts/evidence report-diff` |
+| `baseline_save` | `scripts/evidence baseline-key`, then `command_run` to write `.sandbox/history/<key>.json` |
+| `ac_extract` | `scripts/evidence extract-ac` |
+| `ticket_detect` | `command_run` (`git branch --show-current`, `git log`) for the texts, then `scripts/evidence detect-ticket` |
+| `scope_from_changes` | `command_run` (`git diff --name-status`) and `test_discover` for the inputs, then `scripts/evidence scope` |
+| `project_detect` | `test_discover` plus `command_run` to read the manifests; the agent classifies them |
+| `semantic_evaluate` | No tool. The agent judges narrative criteria itself and records the result as `llm_judgment` evidence. |
+| `contract_run` | A Skill workflow (`workflows/*.yaml`) driving executor tools, then `scripts/evidence report`. The CLI keeps `ai-self-test run`. |
+
+`scripts/evidence` is `skills/self-test/scripts/evidence`, a shim for `ai-self-test evidence` ([scripts/README.md](../skills/self-test/scripts/README.md)).
