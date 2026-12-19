@@ -50,9 +50,12 @@ Run [`scripts/evidence`](scripts/README.md) in your own shell (not through `comm
 | Value assertions (status, body, JSON path, schema) | `scripts/evidence assert`                                      |
 | Final verdict + AC matrix                          | `scripts/evidence report [--strict]`                           |
 | Regressions against a saved run                    | `scripts/evidence report-diff --base <file> --head <file>`     |
+| Proof that new tests fail before and pass after    | `scripts/evidence flip --base base.json --head head.json`      |
 | Baseline file name for a ticket                    | `scripts/evidence baseline-key --ticket <KEY> --branch <name>` |
 
 Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `scripts/evidence help` prints every input shape.
+
+**Flip check (fail-before / pass-after).** Run the new test files on HEAD and save the results as `head.json`. Then check them in a `git worktree` of the base commit (`git worktree add <dir> <base-sha>`, copy in the same new test files, run them, save `base.json`, remove the worktree). Finally run `scripts/evidence flip --base base.json --head head.json`. A case `proves_change` when it failed on base and passes on HEAD. `weak_evidence` means it passes on both, so it proves nothing. `unknown` covers not run or unknown status on either side. `failed` covers HEAD failing or erroring (`blocked`). `proves_change_new` is a case that passes on HEAD and is missing or blocked on base, so it is weaker.
 
 **Removed MCP tools.** `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run` and value-kind `assert` were removed from the server. Use the commands above. See [Removed tools](../../docs/mcp-tools.md#removed-tools).
 

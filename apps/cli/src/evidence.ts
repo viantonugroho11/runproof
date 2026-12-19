@@ -13,6 +13,8 @@ import {
   rankTickets,
   storageToLines,
   ticketKey,
+  flipCheck,
+  FlipInputSchema,
   type ParserName,
   type SourceKind,
   type TestType,
@@ -34,6 +36,7 @@ export const EVIDENCE_COMMANDS = [
   "assert",
   "report",
   "report-diff",
+  "flip",
   "baseline-key",
 ] as const;
 export type EvidenceCommand = (typeof EVIDENCE_COMMANDS)[number];
@@ -51,6 +54,8 @@ export const EVIDENCE_USAGE = `runproof evidence <command> [--in <file>] [option
   report         { results, ac?, ticket?, evidence?, coverage?, notes?, timeline? } -> report  [--strict]
   report-diff    { base: report, head: report }, or --base <file> --head <file>  -> diff with has_regressions
                  a file may hold the report itself or { report } (older history files)
+  flip           { base: [case], head: [case] }, or --base <file> --head <file>  -> { cases, summary, verdict }
+                 cases are test results (or { results }); verdict: proven | weak | unknown | failed
   baseline-key   --ticket <KEY> [--branch <name>]                    -> { key }
 `;
 
@@ -101,6 +106,7 @@ const ReportOrWrapped = z.preprocess(
   ReportLikeSchema,
 );
 const ReportDiffSchema = z.object({ base: ReportOrWrapped, head: ReportOrWrapped });
+const FlipSchema = z.object({ base: FlipInputSchema, head: FlipInputSchema });
 
 /** Pure dispatcher: command + flags + raw input text -> exit code and JSON output. */
 export function runEvidence(cmd: string | undefined, flags: Flags, input: string): EvidenceResult {
@@ -169,6 +175,11 @@ function dispatch(cmd: string | undefined, flags: Flags, input: string): Evidenc
         code: 0,
         out: { ...d, has_regressions: d.regressions.length > 0 || (d.ac?.regressions.length ?? 0) > 0 },
       };
+    }
+    case "flip": {
+      const { base, head } = parse(FlipSchema, json(input));
+      const r = flipCheck({ base, head });
+      return { code: r.verdict === "failed" ? 1 : 0, out: r };
     }
     case "baseline-key": {
       const ticket = str(flags.ticket);

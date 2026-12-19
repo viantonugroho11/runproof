@@ -26,6 +26,16 @@ export {
 } from "./scope.js";
 export { ReportLikeSchema, ticketKey, diffReports, type ReportLike, type ReportDiff } from "./report-diff.js";
 export {
+  FlipInputSchema,
+  flipCheck,
+  flipVerdict,
+  flipOverall,
+  type FlipVerdict,
+  type FlipOverall,
+  type FlipCase,
+  type FlipResult,
+} from "./flip.js";
+export {
   BuildReportInputSchema,
   ReportResultSchema,
   buildReport,

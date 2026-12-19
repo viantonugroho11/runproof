@@ -28,7 +28,7 @@ Usage:
   runproof install-skill <agent> [--copy] [--source <dir>]
       Make the self-test skill discoverable (symlink by default). Agents: ${SKILL_TARGETS.join(", ")}
   runproof evidence <command> [...]      Turn collected evidence into results (the Skill's scripts)
-      Commands: extract-ac, detect-ticket, scope, parse-results, assert, report, report-diff, baseline-key
+      Commands: extract-ac, detect-ticket, scope, parse-results, assert, report, report-diff, flip, baseline-key
       Run "runproof evidence help" for inputs and outputs.
   runproof version                       Print version
 
@@ -194,7 +194,11 @@ async function evidence(flags: Flags): Promise<number> {
   }
   let input: string;
   if (sub === "baseline-key") input = "";
-  else if (sub === "report-diff" && typeof flags.base === "string" && typeof flags.head === "string") {
+  else if (
+    (sub === "report-diff" || sub === "flip") &&
+    typeof flags.base === "string" &&
+    typeof flags.head === "string"
+  ) {
     // Saved report files: { base, head } is built here so the dispatcher stays pure.
     const [base, head] = await Promise.all([fs.readFile(flags.base, "utf8"), fs.readFile(flags.head, "utf8")]);
     input = `{"base":${base},"head":${head}}`;
