@@ -19,6 +19,7 @@ Exit codes: `0` ok, `1` the verdict failed (`report`, `assert`), `2` bad input (
 | `assert`                                                      | an assertion, or an array of them                                                               | `{ passed, results }`                       | `assert` (all kinds except `snapshot_*`) |
 | `report [--strict]`                                           | `{ results, ac?, ticket?, evidence?, coverage?, notes?, timeline? }`                            | final report                                | `report`                                 |
 | `report-diff`                                                 | `{ base, head }` (two reports)                                                                  | diff with `has_regressions`                 | `report_diff`                            |
+| `flip`                                                        | `{ base, head }` (test results, or `{ results }`) from runs of the same new tests on base and HEAD | `{ cases, summary, verdict }`               | none (new)                               |
 | `baseline-key --ticket <KEY> [--branch <name>]`               | —                                                                                               | `{ key }`                                   | key naming of `.sandbox/history/` files  |
 
 Collect the raw inputs with executor tools. For example, run `command_run` with

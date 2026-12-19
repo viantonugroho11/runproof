@@ -115,6 +115,19 @@ describe("evidence: interpretation commands", () => {
     expect(ok("report-diff", { base, head }).out).toMatchObject({ has_regressions: true });
   });
 
+  it("flip compares base and head test results and exits 1 only when a case failed", () => {
+    const base = [{ id: "a", name: "a", type: "unit", status: "failed" }];
+    const head = [{ id: "a", name: "a", type: "unit", status: "passed" }];
+    expect(ok("flip", { base, head })).toMatchObject({
+      code: 0,
+      out: { verdict: "proven", summary: { proves_change: 1 } },
+    });
+    const broken = [{ id: "a", name: "a", type: "unit", status: "failed" }];
+    expect(ok("flip", { base, head: broken })).toMatchObject({ code: 1, out: { verdict: "failed" } });
+    expect(ok("flip", { base: { results: base }, head: { results: head } }).code).toBe(0);
+    expect(ok("flip", { base, head: "nope" }).code).toBe(2);
+  });
+
   it("report-diff accepts baseline history files that wrap the report", () => {
     const base = {
       key: "MM-1@latest",
