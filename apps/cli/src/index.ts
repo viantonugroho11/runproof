@@ -194,7 +194,11 @@ async function evidence(flags: Flags): Promise<number> {
   }
   let input: string;
   if (sub === "baseline-key") input = "";
-  else if ((sub === "report-diff" || sub === "flip") && typeof flags.base === "string" && typeof flags.head === "string") {
+  else if (
+    (sub === "report-diff" || sub === "flip") &&
+    typeof flags.base === "string" &&
+    typeof flags.head === "string"
+  ) {
     // Saved report files: { base, head } is built here so the dispatcher stays pure.
     const [base, head] = await Promise.all([fs.readFile(flags.base, "utf8"), fs.readFile(flags.head, "utf8")]);
     input = `{"base":${base},"head":${head}}`;
