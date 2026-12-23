@@ -30,6 +30,7 @@ Some runs that used to report `passed` will now report `failed` or `partially_ve
 - A contract fails when `service_start` or `program_start` does not start: a failed `docker run` or `docker compose up`, or a program that exits right away. It used to be silent.
 - `service_start` waits for `healthcheck` with `kind: docker` and `kind: compose` too. It was accepted and ignored.
 - `report_file` and `coverage_report` work with files under `.sandbox/` in docker sandboxes, where that directory exists only inside the container.
+- Commands in docker sandboxes can write to `.sandbox/`; the image's non-root user got `Permission denied`.
 - CI runs the `@runproof/evidence` tests.
 
 ### Renamed (breaking)

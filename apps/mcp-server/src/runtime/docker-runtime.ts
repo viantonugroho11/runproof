@@ -63,8 +63,10 @@ export function buildRunArgs(sb: Sandbox, opts: DockerRunArgsOptions = {}): stri
     "--read-only",
     "--tmpfs",
     "/tmp:rw,exec,size=512m",
+    // Explicit mode: a tmpfs over an existing directory inherits its mode but belongs to root,
+    // so the image's non-root user could not write here.
     "--tmpfs",
-    "/workspace/.sandbox:rw,size=512m",
+    "/workspace/.sandbox:rw,size=512m,mode=1777",
     "--cap-drop",
     "ALL",
     "--security-opt",
