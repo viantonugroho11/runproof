@@ -4,6 +4,31 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Security
+
+- `http_request` applies the allowlist and the production guard to every redirect hop. An allowed host could redirect it anywhere. `Authorization` and `Cookie` are dropped when the origin changes.
+- `healthcheck` URLs go through the same policy (loopback is always allowed). They were not checked at all.
+- Symlinks can no longer lead `report_file`, `coverage_report`, `db_query`, `cwd` or snapshots out of the workspace.
+- `db_query` refuses `ATTACH` and `VACUUM INTO`, and no longer mistakes `products` for production.
+- Command timeouts kill the whole process tree, also inside docker sandboxes. Before, a child process could hold the call open past its timeout and keep running.
+- The command policy catches other spellings of `rm -rf /`, and `.env` or SSH key references anywhere in the command. This also refuses `node --env-file=.env …`; `.env.test` and `.env.example` are allowed.
+- **Changed status:** a command refused by policy is `blocked`, as documented, instead of `failed`.
+
+### Fixed: runs that passed without evidence
+
+Some runs that used to report `passed` will now report `failed` or `partially_verified`.
+
+- `test_run` with a `parser` no longer passes on exit code 0 alone. No parsed cases, unreadable output or a stale `report_file` give `unknown`; all cases skipped gives `not_run`.
+- With `runs` > 1, cases come from the attempt being reported, not from whichever run wrote `report_file` last.
+- Parsers read the full output. Output over 200,000 characters used to be cut first, losing the cases at the end.
+- A Playwright `flaky` case marks its result flaky, so the report is at most `partially_verified` and an AC it covers is `unknown`.
+- A contract `command` step without `expect_exit` fails when the command exits non-zero. For a command that may fail, set `expect_exit` or append `|| true`.
+- `json_schema` enforces the whole schema (Ajv) instead of only types, `properties`, `required` and `items`. Unknown keywords and formats fail the assertion.
+- Value assertions without `expected` fail instead of matching a missing value.
+- `flip`, `report-diff` and AC refs use the worst status when several cases share a name.
+- The TAP parser keeps cases whose name contains `#`; the JUnit parser handles a raw `>` in attributes.
+- CI runs the `@runproof/evidence` tests.
+
 ### Renamed (breaking)
 
 - The project is now **runproof** (was ai-self-test). Update anything that used the old names:

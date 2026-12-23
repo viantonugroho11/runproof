@@ -55,6 +55,18 @@ describe.runIf(hasDocker)("docker runtime real isolation", () => {
     expect(sub.stdout.trim()).toBe("/workspace/src");
   }, 120_000);
 
+  it("a timeout kills the command inside the container", async () => {
+    const sb = await sandboxCreate({ workspace: nodeSample, runtime: "docker" }, cfg);
+    ids.push(sb.sandbox_id);
+    const r = await commandRun({ sandbox_id: sb.sandbox_id, command: "sleep 4242; echo x", timeout_seconds: 2 });
+    expect(r).toMatchObject({ status: "timeout", timed_out: true });
+    const ps = await commandRun({ sandbox_id: sb.sandbox_id, command: "cat /proc/[0-9]*/cmdline | tr '\\0' ' '" });
+    expect(ps.stdout).toContain("sleep infinity");
+    expect(ps.stdout).not.toContain("sleep 4242");
+    const code = await commandRun({ sandbox_id: sb.sandbox_id, command: "exit 7" });
+    expect(code).toMatchObject({ status: "failed", exit_code: 7 });
+  }, 120_000);
+
   it("denies privileged syscalls and keeps the rootfs read-only", async () => {
     const sb = await sandboxCreate({ workspace: nodeSample, runtime: "docker" }, cfg);
     ids.push(sb.sandbox_id);

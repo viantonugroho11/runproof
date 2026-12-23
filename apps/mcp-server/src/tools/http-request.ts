@@ -1,7 +1,5 @@
 import { z } from "zod";
-import { fetch } from "undici";
-import { checkProductionUrl } from "../security/command-policy.js";
-import { evaluateHost } from "../security/network-policy.js";
+import { checkUrl, guardedFetch, UrlDeniedError, type UrlDecision } from "../security/guarded-fetch.js";
 import { getSandbox } from "../runtime/sandbox.js";
 import { randomUUID } from "node:crypto";
 import { record } from "../execution/timeline.js";
@@ -24,19 +22,13 @@ export type HttpRequestInput = z.input<typeof HttpRequestInputSchema>;
 
 export async function httpRequest(input: HttpRequestInput) {
   const sb = getSandbox(input.sandbox_id);
-  const prod = sb.spec.allowProduction ? { allowed: true as const, reason: undefined } : checkProductionUrl(input.url);
-  if (!prod.allowed) {
-    metrics.policyDenials.inc({ kind: "production_url" });
-    record(sb, "http_blocked", { url: input.url, reason: prod.reason });
-    return { error: prod.reason, blocked: true };
-  }
-  const url = new URL(input.url);
-  const hostCheck = evaluateHost(url.hostname, sb.spec.network);
-  if (!hostCheck.allowed) {
-    metrics.policyDenials.inc({ kind: "network" });
-    record(sb, "http_blocked", { url: input.url, reason: hostCheck.reason });
-    return { error: hostCheck.reason, blocked: true };
-  }
+  const deny = (url: string, d: UrlDecision) => {
+    metrics.policyDenials.inc({ kind: d.kind ?? "network" });
+    record(sb, "http_blocked", { url, reason: d.reason });
+    return { error: d.reason, blocked: true };
+  };
+  const first = checkUrl(input.url, sb.spec);
+  if (!first.allowed) return deny(input.url, first);
 
   const ridHeader = (input.request_id_header ?? "x-request-id").toLowerCase();
   const headers: Record<string, string> = {};
@@ -55,12 +47,16 @@ export async function httpRequest(input: HttpRequestInput) {
     if (typeof input.body === "object" && input.body !== null && !("content-type" in headers)) {
       headers["content-type"] = "application/json";
     }
-    const res = await fetch(input.url, {
-      method: input.method,
-      headers,
-      body: input.method === "GET" || input.method === "HEAD" ? undefined : body,
-      signal: controller.signal,
-    });
+    const res = await guardedFetch(
+      input.url,
+      {
+        method: input.method,
+        headers,
+        body: input.method === "GET" || input.method === "HEAD" ? undefined : body,
+        signal: controller.signal,
+      },
+      sb.spec,
+    );
     const text = await res.text();
     let json: unknown = undefined;
     try {
@@ -79,6 +75,9 @@ export async function httpRequest(input: HttpRequestInput) {
       request: { method: input.method, url: input.url },
     };
   } catch (err) {
+    if (err instanceof UrlDeniedError) {
+      return { request_id: requestId, ...deny(err.url, err.decision), duration_ms: Date.now() - started };
+    }
     record(sb, "http_error", { request_id: requestId, error: err instanceof Error ? err.message : String(err) });
     return {
       request_id: requestId,

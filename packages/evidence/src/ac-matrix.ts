@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { worstOf } from "./worst.js";
 
 export const TicketSourceSchema = z.object({
   kind: z.enum(["jira", "confluence", "user", "other"]),
@@ -55,16 +56,20 @@ interface ResultLike {
   id: string;
   status: string;
   flaky?: boolean;
-  cases?: Array<{ id: string; name: string; status: string }>;
+  cases?: Array<{ id: string; name: string; status: string; flaky?: boolean }>;
 }
 
 function resolveRef(ref: string, byId: Map<string, ResultLike>): RefStatus {
   const sep = ref.indexOf("::");
   const r = byId.get(sep === -1 ? ref : ref.slice(0, sep));
   if (!r) return "missing";
-  if (sep === -1) return (r.flaky && r.status === "passed" ? "unknown" : r.status) as RefStatus;
+  // A flaky pass is not evidence of a pass.
+  const settled = (x: { status: string; flaky?: boolean }) => ({
+    status: x.flaky && x.status === "passed" ? "unknown" : x.status,
+  });
+  if (sep === -1) return settled(r).status as RefStatus;
   const name = ref.slice(sep + 2);
-  const c = r.cases?.find((x) => x.name === name || x.id === name);
+  const c = worstOf((r.cases ?? []).filter((x) => x.name === name || x.id === name).map(settled));
   return c ? (c.status as RefStatus) : "missing";
 }
 

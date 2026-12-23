@@ -43,9 +43,13 @@ function attr(tag: string, name: string): string | undefined {
   return m ? decodeXml(m[2] ?? m[3] ?? "") : undefined;
 }
 
+// Attribute values may contain a raw ">", so quoted strings are matched as units.
+const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*?`;
+const FAILURE = new RegExp(`<(failure|error)\\b(${ATTRS})(/>|>([\\s\\S]*?)</\\1>)`);
+
 export function parseJUnit(xml: string, type: TestType = "unit"): TestResult[] {
   const out: TestResult[] = [];
-  const re = /<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g;
+  const re = new RegExp(`<testcase\\b(${ATTRS})(/>|>([\\s\\S]*?)</testcase>)`, "g");
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml))) {
     const open = m[1] ?? "";
@@ -53,7 +57,7 @@ export function parseJUnit(xml: string, type: TestType = "unit"): TestResult[] {
     const name = attr(open, "name") ?? "(unnamed)";
     const cls = attr(open, "classname");
     const time = attr(open, "time");
-    const fail = /<(failure|error)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/.exec(body);
+    const fail = FAILURE.exec(body);
     const skipped = /<skipped\b/.test(body);
     let status: TestStatus = "passed";
     let message: string | undefined;
@@ -182,7 +186,7 @@ export function parsePlaywright(text: string, type: TestType = "e2e"): TestResul
           message: last?.error?.message,
           location: spec.file ? `${spec.file}:${spec.line ?? 0}` : undefined,
         });
-        if (t.status === "flaky") (c as TestResult & { flaky?: boolean }).flaky = true;
+        if (t.status === "flaky") c.flaky = true;
         out.push(c);
       }
     }
@@ -235,11 +239,17 @@ export function parseGoTest(text: string, type: TestType = "unit"): TestResult[]
 /** TAP 13/14 — the default `node --test` output when stdout is not a TTY. */
 export function parseTap(text: string, type: TestType = "unit"): TestResult[] {
   const out: TestResult[] = [];
-  const lines = text.split("\n");
+  const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const m = /^(\s*)(not ok|ok)\s+\d+\s*(?:-\s*)?([^#]*?)\s*(?:#\s*(SKIP|TODO)\b.*)?$/i.exec(line);
+    const m = /^(\s*)(not ok|ok)\s+\d+\s*(?:-\s*)?(.*)$/i.exec(line);
     if (!m) continue;
+    // Only "# SKIP", "# TODO" and "# time=" are directives; any other "#" belongs to the name.
+    const directive = /(?:^|\s)#\s*(SKIP|TODO)\b.*$/i.exec(m[3]!);
+    const name = (directive ? m[3]!.slice(0, directive.index) : m[3]!)
+      .replace(/(?:^|\s)#\s*time=.*$/, "")
+      .replace(/\\#/g, "#")
+      .trim();
     const indent = m[1]!.length;
     // Only count leaves: a subtest summary is followed by deeper-indented children *before* it.
     const prev = lines[i - 1] ?? "";
@@ -262,8 +272,8 @@ export function parseTap(text: string, type: TestType = "unit"): TestResult[] {
           .join("\n");
       }
     }
-    const status: TestStatus = m[4] ? "not_run" : m[2]!.toLowerCase() === "ok" ? "passed" : "failed";
-    out.push(mkCase(type, out.length, { name: m[3]!.trim() || `test ${out.length + 1}`, status, durationMs, message }));
+    const status: TestStatus = directive ? "not_run" : m[2]!.toLowerCase() === "ok" ? "passed" : "failed";
+    out.push(mkCase(type, out.length, { name: name || `test ${out.length + 1}`, status, durationMs, message }));
   }
   return out;
 }

@@ -23,6 +23,7 @@ const CaseSchema = z.object({
   status: StatusSchema,
   durationMs: z.number().optional(),
   failures: z.array(FailureSchema).optional(),
+  flaky: z.boolean().optional(),
 });
 
 export const ReportResultSchema = z
@@ -84,7 +85,8 @@ function wholeSuiteNote(acMatrix: ReturnType<typeof buildAcMatrix> | undefined, 
 
 export function buildReport(raw: ReportInput) {
   const input = BuildReportInputSchema.parse(raw);
-  const results = input.results;
+  // One flaky case makes the whole result flaky, whoever composed it.
+  const results = input.results.map((r) => (r.cases?.some((c) => c.flaky) ? { ...r, flaky: true } : r));
   const evidence = input.evidence ?? [];
   const total = results.length;
   const count = (s: string) => results.filter((r) => r.status === s).length;

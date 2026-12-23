@@ -33,7 +33,7 @@ describe("MCP lifecycle: create → run → assert → report", () => {
   it("rejects dangerous commands via policy", async () => {
     const sb = sandboxId!;
     const r = await commandRun({ sandbox_id: sb, command: "rm -rf /" });
-    expect(r.status).toBe("failed");
+    expect(r.status).toBe("blocked");
     expect(r.stderr).toContain("policy denied");
   });
 

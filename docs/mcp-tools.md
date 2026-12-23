@@ -38,7 +38,10 @@ Every call goes through `callTool`, which does three things:
   - `first` stops at the first pass and marks the result flaky if earlier runs failed.
   - `all` requires every run to pass.
   - `detect_flake` returns `flake.pass_rate` plus a representative failing run and a representative passing run.
-- `parser` (`junit`, `vitest`, `jest`, `playwright`, `gotest`, `tap`) together with `report_file` produces one `TestResult` per test case in `cases`.
+- `parser` (`junit`, `vitest`, `jest`, `playwright`, `gotest`, `tap`) together with `report_file` produces one `TestResult` per test case in `cases`. With a `parser`, exit code 0 alone is not a pass:
+  - nothing parsed, unreadable output, or a `report_file` this run did not write: `unknown`, with the reason in `parse_error`;
+  - every case skipped: `not_run`;
+  - a case that passed only after a retry (Playwright `flaky`): the result is marked `flaky`.
 - The retry budget blocks the 4th identical (command, cwd) call within 60s, returning `status: blocked, reason: retry_budget_exceeded…`.
 
 ### report output
@@ -68,6 +71,8 @@ Evaluated by `scripts/evidence assert` (`@runproof/evidence`); the server's `ass
 
 `equals`, `not_equals`, `contains`, `matches` (regex), `json_schema`, `http_status`, `json_path`, `exit_code`, `stdout_contains`, `stdout_not_contains`, `snapshot_matches`, `snapshot_update`.
 
+Every value kind except `json_schema` needs `expected`; without it the assertion fails. `json_schema` validates with Ajv (draft-07, or 2020-12 when `$schema` says so). A keyword or format it cannot enforce fails the assertion instead of being ignored.
+
 The snapshot kinds work like this:
 
 - The first run writes `.sandbox/snapshots/<name>.snap` and passes with `created: true`.
@@ -94,7 +99,7 @@ The loader rejects a `covers` entry naming an undeclared AC, duplicate AC ids, a
 
 Step kinds:
 
-`command` (`expect_exit`), `test`, `http` (`expect.status/json_path/body_contains/headers/max_duration_ms`), `assert`, `snapshot`, `file_assert`, `service_start`, `service_stop`, `program_start`, `program_stop` (`ref`), `browser`, `log_search` (`expect_matches`), `wait`.
+`command` (`expect_exit`; without it a non-zero exit still fails, and a success adds no check), `test`, `http` (`expect.status/json_path/body_contains/headers/max_duration_ms`), `assert`, `snapshot`, `file_assert`, `service_start`, `service_stop`, `program_start`, `program_stop` (`ref`), `browser`, `log_search` (`expect_matches`), `wait`.
 
 Placeholders:
 

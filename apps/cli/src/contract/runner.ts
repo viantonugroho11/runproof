@@ -196,20 +196,30 @@ export async function runContract(
     const label = `step ${i + 1}`;
     switch (step.kind) {
       case "command": {
-        const r = await exec.call<{ exit_code: number; stderr: string }>("command_run", {
-          sandbox_id: sid,
-          command: step.command,
-          cwd: step.cwd,
-          env: strEnv(step.env),
-          timeout_seconds: step.timeout_seconds,
-        });
+        const r = await exec.call<{ status?: string; exit_code: number | null; stderr: string; timed_out?: boolean }>(
+          "command_run",
+          {
+            sandbox_id: sid,
+            command: step.command,
+            cwd: step.cwd,
+            env: strEnv(step.env),
+            timeout_seconds: step.timeout_seconds,
+          },
+        );
         ev("command", r);
         if (step.id) saved[step.id] = r;
-        if (step.expect_exit !== undefined) {
-          const ok = r.exit_code === step.expect_exit;
+        if (r.status === "blocked") {
+          results.push(mkResult(step, "custom", step.command.slice(0, 80), "blocked", [r.stderr]));
+          return;
+        }
+        // Without expect_exit a success asserts nothing, but a failure is never silent.
+        if (step.expect_exit !== undefined || r.exit_code !== 0) {
+          const want = step.expect_exit ?? 0;
+          const got = r.timed_out ? "a timeout" : r.exit_code;
+          const ok = !r.timed_out && r.exit_code === want;
           results.push(
             mkResult(step, "custom", step.command.slice(0, 80), ok, [
-              `expected exit ${step.expect_exit}, got ${r.exit_code}\n${r.stderr.split("\n").slice(-10).join("\n")}`,
+              `expected exit ${want}, got ${got}\n${r.stderr.split("\n").slice(-10).join("\n")}`,
             ]),
           );
         }

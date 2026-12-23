@@ -28,6 +28,8 @@ export interface TestResult {
   stderr?: string;
   failures?: Failure[];
   artifacts?: Artifact[];
+  /** Passed only after a retry. */
+  flaky?: boolean;
 }
 
 export interface Evidence {

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { getSandbox } from "../runtime/sandbox.js";
 import { resolveInWorkspace } from "../security/filesystem-policy.js";
-import { checkProductionUrl } from "../security/command-policy.js";
 
 export const DbQueryInputSchema = z.object({
   sandbox_id: z.string(),
@@ -13,6 +12,15 @@ export const DbQueryInputSchema = z.object({
 
 export type DbQueryInput = z.infer<typeof DbQueryInputSchema>;
 
+/** "prod" or "production" anywhere in the path, but not "product(s)". */
+const PROD_PATH = /prod(?!uc[te](?!ion))|(?<![a-z])prd(?![a-z])/i;
+
+/** ATTACH and VACUUM INTO open a second file, past the workspace check. One statement runs per call. */
+function opensAnotherFile(sql: string): boolean {
+  const s = sql.replace(/\/\*[\s\S]*?(\*\/|$)|--[^\n]*/g, " ").trim();
+  return /^attach\b/i.test(s) || /^vacuum\b[\s\S]*\binto\b/i.test(s);
+}
+
 export async function dbQuery(input: DbQueryInput) {
   const sb = getSandbox(input.sandbox_id);
   let file: string;
@@ -22,11 +30,10 @@ export async function dbQuery(input: DbQueryInput) {
     return { error: (err as Error).message, blocked: true };
   }
 
-  if (/prod/i.test(file)) {
-    return { error: "database path looks like production", blocked: true };
+  if (PROD_PATH.test(file)) return { error: "database path looks like production", blocked: true };
+  if (opensAnotherFile(input.sql)) {
+    return { error: "ATTACH and VACUUM INTO are refused: they open files outside this database", blocked: true };
   }
-  const prodCheck = checkProductionUrl(file);
-  if (!prodCheck.allowed) return { error: prodCheck.reason, blocked: true };
 
   let Database: new (path: string) => {
     prepare: (sql: string) => {
