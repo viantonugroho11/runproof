@@ -10,10 +10,13 @@ import { resolveInWorkspace } from "../security/filesystem-policy.js";
 import { metrics } from "../observability/metrics.js";
 
 export interface RunResult {
-  status: "passed" | "failed" | "timeout";
+  /** "blocked": refused by policy, never started; the reason is in stderr. */
+  status: "passed" | "failed" | "timeout" | "blocked";
   exitCode: number | null;
   stdout: string;
   stderr: string;
+  /** Redacted stdout before truncation, for parsers. Never return it to a client. */
+  fullStdout?: string;
   durationMs: number;
   timedOut: boolean;
 }
@@ -25,13 +28,25 @@ export interface RunOptions {
   cwd?: string;
 }
 
+/** Process groups of running commands, killed if the server exits first. */
+const running = new Set<number>();
+process.on("exit", () => running.forEach(killGroup));
+
+function killGroup(pid: number): void {
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    /* already gone */
+  }
+}
+
 export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResult> {
   const policy = checkCommand(opts.command);
   if (!policy.allowed) {
     metrics.policyDenials.inc({ kind: "command" });
     audit(sb, { kind: "policy_denied", command: opts.command, reason: policy.reason });
     return {
-      status: "failed",
+      status: "blocked",
       exitCode: -1,
       stdout: "",
       stderr: `command policy denied: ${policy.reason}`,
@@ -46,7 +61,7 @@ export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResu
   } catch (err) {
     metrics.policyDenials.inc({ kind: "filesystem" });
     return {
-      status: "failed",
+      status: "blocked",
       exitCode: -1,
       stdout: "",
       stderr: `filesystem policy denied: ${(err as Error).message}`,
@@ -66,20 +81,30 @@ export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResu
       cwd,
       env,
       stdio: ["ignore", "pipe", "pipe"],
+      // Own process group, so a timeout kills the whole tree and not just `sh`.
+      detached: true,
     });
+    if (child.pid) running.add(child.pid);
+    let timedOut = false;
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d.toString()));
     child.stderr.on("data", (d) => (stderr += d.toString()));
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
+      timedOut = true;
+      if (child.pid) killGroup(child.pid);
+      // A descendant that left the group can still hold the pipes; stop waiting for it.
+      setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+      }, 1_000).unref();
     }, timeoutSec * 1000);
-    child.on("close", (code, signal) => {
+    child.on("close", (code) => {
       clearTimeout(timer);
-      const timedOut = signal === "SIGKILL";
+      if (child.pid) running.delete(child.pid);
       const durationMs = Date.now() - started;
-      const redactedOut = redactSecrets(truncate(stdout));
-      const redactedErr = redactSecrets(truncate(stderr));
+      const redactedOut = redactSecrets(stdout);
+      const redactedErr = redactSecrets(stderr);
       const status = timedOut ? "timeout" : code === 0 ? "passed" : "failed";
       audit(sb, {
         kind: "command_run",
@@ -92,8 +117,9 @@ export async function runCommand(sb: Sandbox, opts: RunOptions): Promise<RunResu
       resolve({
         status,
         exitCode: code,
-        stdout: redactedOut.output,
-        stderr: redactedErr.output,
+        stdout: truncate(redactedOut.output),
+        stderr: truncate(redactedErr.output),
+        fullStdout: redactedOut.output,
         durationMs,
         timedOut,
       });
@@ -118,8 +144,8 @@ async function runInDocker(sb: Sandbox, opts: RunOptions, timeoutSec: number): P
   try {
     const r = await dockerExec(sb, opts.command, timeoutSec, env, opts.cwd);
     const durationMs = Date.now() - started;
-    const redactedOut = redactSecrets(truncate(r.stdout));
-    const redactedErr = redactSecrets(truncate(r.stderr));
+    const redactedOut = redactSecrets(r.stdout);
+    const redactedErr = redactSecrets(r.stderr);
     const status = r.timedOut ? "timeout" : r.exitCode === 0 ? "passed" : "failed";
     audit(sb, {
       kind: "command_run",
@@ -133,8 +159,9 @@ async function runInDocker(sb: Sandbox, opts: RunOptions, timeoutSec: number): P
     return {
       status,
       exitCode: r.exitCode,
-      stdout: redactedOut.output,
-      stderr: redactedErr.output,
+      stdout: truncate(redactedOut.output),
+      stderr: truncate(redactedErr.output),
+      fullStdout: redactedOut.output,
       durationMs,
       timedOut: r.timedOut,
     };

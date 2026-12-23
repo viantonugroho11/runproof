@@ -1,7 +1,6 @@
 import { z } from "zod";
-import fs from "node:fs/promises";
 import { getSandbox } from "../runtime/sandbox.js";
-import { resolveInWorkspace } from "../security/filesystem-policy.js";
+import { readWorkspaceFile } from "../runtime/workspace-files.js";
 
 export const CoverageReportInputSchema = z.object({
   sandbox_id: z.string(),
@@ -31,8 +30,8 @@ function pct(covered: number, total: number): number {
   return Math.round((covered / total) * 10000) / 100;
 }
 
-async function parseIstanbul(file: string): Promise<Aggregate> {
-  const raw = JSON.parse(await fs.readFile(file, "utf8"));
+function parseIstanbul(text: string): Aggregate {
+  const raw = JSON.parse(text);
   const perFile: FileCoverage[] = [];
   let lines = 0;
   let covered = 0;
@@ -47,10 +46,9 @@ async function parseIstanbul(file: string): Promise<Aggregate> {
   return { format: "istanbul", lines, covered, percent: pct(covered, lines), perFile };
 }
 
-async function parseGoCover(file: string): Promise<Aggregate> {
-  const raw = await fs.readFile(file, "utf8");
+function parseGoCover(text: string): Aggregate {
   const perFileMap = new Map<string, { total: number; hit: number }>();
-  for (const line of raw.split("\n")) {
+  for (const line of text.split("\n")) {
     if (!line || line.startsWith("mode:")) continue;
     const m = line.match(/^(\S+):\d+\.\d+,\d+\.\d+\s+(\d+)\s+(\d+)$/);
     if (!m) continue;
@@ -73,13 +71,12 @@ async function parseGoCover(file: string): Promise<Aggregate> {
   return { format: "gocover", lines, covered, percent: pct(covered, lines), perFile };
 }
 
-async function parseLcov(file: string): Promise<Aggregate> {
-  const raw = await fs.readFile(file, "utf8");
+function parseLcov(text: string): Aggregate {
   const perFile: FileCoverage[] = [];
   let lines = 0;
   let covered = 0;
   let current: { path: string; lf: number; lh: number } | null = null;
-  for (const l of raw.split("\n")) {
+  for (const l of text.split("\n")) {
     if (l.startsWith("SF:")) current = { path: l.slice(3).trim(), lf: 0, lh: 0 };
     else if (l.startsWith("LF:") && current) current.lf = Number(l.slice(3));
     else if (l.startsWith("LH:") && current) current.lh = Number(l.slice(3));
@@ -100,14 +97,14 @@ async function parseLcov(file: string): Promise<Aggregate> {
 
 export async function coverageReport(input: CoverageReportInput) {
   const sb = getSandbox(input.sandbox_id);
-  const abs = resolveInWorkspace(sb.spec.workspace, input.path);
+  const text = await readWorkspaceFile(sb, input.path);
   switch (input.format) {
     case "istanbul":
-      return parseIstanbul(abs);
+      return parseIstanbul(text);
     case "gocover":
-      return parseGoCover(abs);
+      return parseGoCover(text);
     case "lcov":
-      return parseLcov(abs);
+      return parseLcov(text);
     default:
       throw new Error(`unknown format: ${input.format satisfies never}`);
   }

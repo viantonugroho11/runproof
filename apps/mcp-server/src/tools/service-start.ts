@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { getSandbox, type Sandbox } from "../runtime/sandbox.js";
-import { startProcess, stopProcess, getProcessLogs, type ManagedProcess } from "../execution/process-manager.js";
+import {
+  assertHealthcheckAllowed,
+  exitInfo,
+  getProcessLogs,
+  startProcess,
+  stopProcess,
+  waitHealthy,
+  type ManagedProcess,
+} from "../execution/process-manager.js";
 import { runCommand } from "../execution/command-executor.js";
 import { shq } from "../security/shell-quote.js";
 import { record } from "../execution/timeline.js";
@@ -46,8 +54,22 @@ export async function serviceStart(raw: ServiceStartInput) {
     });
     sb.services.set(input.name, proc);
     record(sb, "service_started", { name: input.name, kind: input.kind, process_id: proc.id });
-    return { name: input.name, kind: input.kind, status: proc.status, process_id: proc.id, pid: proc.pid };
+    return {
+      name: input.name,
+      kind: input.kind,
+      status: proc.status,
+      process_id: proc.id,
+      pid: proc.pid,
+      ...exitInfo(proc),
+    };
   }
+  if (input.healthcheck) assertHealthcheckAllowed(sb, input.healthcheck);
+  const ready = async (status: string) => {
+    if (status !== "passed" || !input.healthcheck) return;
+    if (await waitHealthy(input.healthcheck, input.timeout_seconds ?? 60)) return;
+    record(sb, "healthcheck_failed", { name: input.name, url: input.healthcheck });
+    throw new Error(`service ${input.name} failed healthcheck: ${input.healthcheck}`);
+  };
   if (input.kind === "compose") {
     const file = input.composeFile ?? "docker-compose.yml";
     const svc = input.composeService ?? input.name;
@@ -57,6 +79,7 @@ export async function serviceStart(raw: ServiceStartInput) {
     });
     sb.services.set(input.name, { kind: "compose", file, service: svc });
     record(sb, "service_started", { name: input.name, kind: input.kind, status: r.status });
+    await ready(r.status);
     return { name: input.name, kind: input.kind, status: r.status, stdout: r.stdout, stderr: r.stderr };
   }
   if (input.kind === "docker") {
@@ -71,6 +94,7 @@ export async function serviceStart(raw: ServiceStartInput) {
     const r = await runCommand(sb, { command: cmd, timeoutSeconds: input.timeout_seconds ?? 60 });
     sb.services.set(input.name, { kind: "docker", container: containerName });
     record(sb, "service_started", { name: input.name, kind: input.kind, image, status: r.status });
+    await ready(r.status);
     return {
       name: input.name,
       kind: input.kind,

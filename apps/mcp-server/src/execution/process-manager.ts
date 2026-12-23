@@ -6,8 +6,9 @@ import type { Sandbox } from "../runtime/sandbox.js";
 import { checkCommand } from "../security/command-policy.js";
 import { resolveInWorkspace } from "../security/filesystem-policy.js";
 import { sandboxEnv } from "./command-executor.js";
-import { containerCwd, containerName, ensureContainer } from "../runtime/docker-runtime.js";
-import { shq } from "../security/shell-quote.js";
+import { containerCwd, ensureContainer, inProcessGroup, signalInContainer } from "../runtime/docker-runtime.js";
+import { redactSecrets } from "../security/secret-redactor.js";
+import { checkUrl } from "../security/guarded-fetch.js";
 import { record } from "./timeline.js";
 import { metrics } from "../observability/metrics.js";
 
@@ -40,18 +41,13 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
     metrics.policyDenials.inc({ kind: "command" });
     throw new Error(`command policy denied: ${policy.reason}`);
   }
+  if (opts.healthcheck) assertHealthcheckAllowed(sb, opts.healthcheck);
   const id = `proc_${randomBytes(4).toString("hex")}`;
   const cwd = opts.cwd ? resolveInWorkspace(sb.spec.workspace, opts.cwd) : sb.spec.workspace;
   let child: ChildProcess;
   if (sb.spec.runtime === "docker") {
-    // Run inside the sandbox container. The in-container PID is written to a
-    // pidfile so stopProcess can signal the real process (killing the local
-    // `docker exec` client alone would leave it running).
     const name = ensureContainer(sb);
     const env = { ...(opts.env ?? {}), RUNPROOF_SANDBOX: sb.id };
-    // setsid gives the program its own process group (pgid = the pid we record), so
-    // stopProcess can signal the whole tree; killing only `sh` would orphan children.
-    const wrapped = `exec setsid -w /bin/sh -c 'echo $$ > /tmp/${id}.pid; exec /bin/sh -c "$1"' _ ${shq(opts.command)}`;
     child = spawn(
       "docker",
       [
@@ -62,7 +58,7 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
         name,
         "/bin/sh",
         "-c",
-        wrapped,
+        inProcessGroup(id, opts.command),
       ],
       { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] },
     );
@@ -108,7 +104,8 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
   } else {
     await delay(300);
   }
-  proc.status = proc.child.exitCode === null ? "running" : "exited";
+  // signalCode: a process killed by a signal has no exit code.
+  proc.status = child.exitCode === null && child.signalCode === null ? "running" : "exited";
   return proc;
 }
 
@@ -150,29 +147,33 @@ function signalTree(sb: Sandbox, proc: ManagedProcess, signal: NodeJS.Signals): 
   }
 }
 
-function signalInContainer(sb: Sandbox, id: string, signal: "TERM" | "KILL"): Promise<void> {
-  return new Promise((resolve) => {
-    const c = spawn(
-      "docker",
-      [
-        "exec",
-        containerName(sb),
-        "/bin/sh",
-        "-c",
-        `pg="$(cat /tmp/${id}.pid 2>/dev/null)" && { kill -s ${signal} -- "-$pg" 2>/dev/null || kill -s ${signal} "$pg" 2>/dev/null; }; true`,
-      ],
-      { stdio: "ignore" },
-    );
-    c.on("close", () => resolve());
-    c.on("error", () => resolve());
-  });
+/** Why a program that should keep running is already gone; empty while it runs. */
+export function exitInfo(proc: ManagedProcess): { exit_code?: number | null; stderr?: string } {
+  if (proc.status !== "exited") return {};
+  return { exit_code: proc.child.exitCode, stderr: redactSecrets(proc.stderr).output.slice(-2000) };
 }
 
-async function waitHealthy(url: string, timeoutSec: number): Promise<boolean> {
+function isLoopback(url: string): boolean {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+}
+
+/** Throws when the sandbox policy forbids probing `url`. */
+export function assertHealthcheckAllowed(sb: Sandbox, url: string): void {
+  // Loopback is always fine to probe, also with network "none": it is the program we start.
+  const network = isLoopback(url) ? { mode: "open" as const, allowHosts: [] } : sb.spec.network;
+  const decision = checkUrl(url, { ...sb.spec, network });
+  if (decision.allowed) return;
+  metrics.policyDenials.inc({ kind: decision.kind ?? "network" });
+  throw new Error(`healthcheck denied: ${decision.reason}`);
+}
+
+export async function waitHealthy(url: string, timeoutSec: number): Promise<boolean> {
   const deadline = Date.now() + timeoutSec * 1000;
   while (Date.now() < deadline) {
     try {
-      const r = await fetch(url, { method: "GET" });
+      // A redirect counts as up and is not followed: its target was never checked.
+      const r = await fetch(url, { method: "GET", redirect: "manual" });
+      await r.body?.cancel();
       if (r.status >= 200 && r.status < 500) return true;
     } catch {
       /* not up yet */

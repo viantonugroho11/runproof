@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { jsonSchemaErrors } from "./json-schema.js";
 
 export const AssertionKindSchema = z.enum([
   "equals",
@@ -51,8 +52,24 @@ function jsonPath(obj: unknown, path: string): unknown {
   return current;
 }
 
+const NEEDS_EXPECTED: ReadonlySet<AssertionKind> = new Set([
+  "equals",
+  "not_equals",
+  "contains",
+  "matches",
+  "http_status",
+  "json_path",
+  "exit_code",
+  "stdout_contains",
+  "stdout_not_contains",
+]);
+
 export function evaluate(input: AssertionInput): AssertionResult {
   const { kind, actual, expected } = input;
+  // Without this, a forgotten `expected` compares equal to a missing value.
+  if (expected === undefined && NEEDS_EXPECTED.has(kind)) {
+    return { passed: false, kind, message: `${kind} needs an expected value`, actual };
+  }
   switch (kind) {
     case "equals": {
       const passed = JSON.stringify(actual) === JSON.stringify(expected);
@@ -111,9 +128,8 @@ export function evaluate(input: AssertionInput): AssertionResult {
         return { passed: false, kind, message: "schema not provided or invalid" };
       }
       try {
-        const zodSchema = zodFromJsonSchema(schema as Record<string, unknown>);
-        zodSchema.parse(actual);
-        return { passed: true, kind, message: "matches schema" };
+        const errors = jsonSchemaErrors(schema, actual);
+        return { passed: errors.length === 0, kind, message: errors.join("; ") || "matches schema" };
       } catch (err) {
         return { passed: false, kind, message: err instanceof Error ? err.message : "schema validation failed" };
       }
@@ -128,27 +144,4 @@ export function evaluate(input: AssertionInput): AssertionResult {
     default:
       return { passed: false, kind, message: "unknown assertion kind" };
   }
-}
-
-function zodFromJsonSchema(schema: Record<string, unknown>): z.ZodTypeAny {
-  const type = schema.type as string | undefined;
-  if (type === "object") {
-    const shape: Record<string, z.ZodTypeAny> = {};
-    const props = (schema.properties as Record<string, Record<string, unknown>>) ?? {};
-    const required = new Set((schema.required as string[]) ?? []);
-    for (const [k, v] of Object.entries(props)) {
-      const s = zodFromJsonSchema(v);
-      shape[k] = required.has(k) ? s : s.optional();
-    }
-    return z.object(shape).passthrough();
-  }
-  if (type === "array") {
-    const items = schema.items as Record<string, unknown> | undefined;
-    return z.array(items ? zodFromJsonSchema(items) : z.unknown());
-  }
-  if (type === "string") return z.string();
-  if (type === "number" || type === "integer") return z.number();
-  if (type === "boolean") return z.boolean();
-  if (type === "null") return z.null();
-  return z.unknown();
 }

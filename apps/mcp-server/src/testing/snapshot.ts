@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { unifiedDiff } from "@runproof/evidence";
 import type { AssertionResult } from "@runproof/evidence";
+import { resolveInWorkspace } from "../security/filesystem-policy.js";
 
 export const SNAPSHOT_DIR = ".sandbox/snapshots";
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -26,7 +27,7 @@ function sortKeys(v: unknown): unknown {
 
 export function snapshotPath(workspace: string, name: string): string {
   if (!NAME_RE.test(name)) throw new Error(`invalid snapshot name "${name}" (letters, digits, . _ - only)`);
-  return path.join(workspace, SNAPSHOT_DIR, `${name}.snap`);
+  return resolveInWorkspace(workspace, path.join(SNAPSHOT_DIR, `${name}.snap`));
 }
 
 /**

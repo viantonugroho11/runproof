@@ -1,9 +1,8 @@
-import fs from "node:fs/promises";
 import type { Sandbox } from "../runtime/sandbox.js";
 import { runCommand, type RunResult } from "./command-executor.js";
 import type { TestResult, TestType } from "@runproof/evidence";
 import { parseResults, type ParserName } from "@runproof/evidence";
-import { resolveInWorkspace } from "../security/filesystem-policy.js";
+import { readWorkspaceFile, workspaceFileStamp } from "../runtime/workspace-files.js";
 import { record } from "./timeline.js";
 import { metrics } from "../observability/metrics.js";
 import { randomBytes } from "node:crypto";
@@ -72,17 +71,58 @@ function failureMessage(r: RunResult): string {
 }
 
 function toStatus(r: RunResult): TestResult["status"] {
-  return r.status === "passed" ? "passed" : r.status === "timeout" ? "blocked" : "failed";
+  return r.status === "passed" ? "passed" : r.status === "failed" ? "failed" : "blocked";
 }
 
-async function applyParser(sb: Sandbox, opts: TestRunOptions, r: RunResult, result: ExtendedTestResult): Promise<void> {
+interface Attempt extends RunResult {
+  /** What the parser reads: the report file this attempt wrote, or its stdout. */
+  readReport?: () => string;
+}
+
+/**
+ * Run once and capture the parser input right away, because the next attempt overwrites the
+ * report file. A file this attempt did not write is stale and is not evidence.
+ */
+async function runAttempt(sb: Sandbox, opts: TestRunOptions): Promise<Attempt> {
+  const exec = () =>
+    runCommand(sb, { command: opts.command, timeoutSeconds: opts.timeoutSeconds, cwd: opts.cwd, env: opts.env });
+  if (!opts.parser || !opts.reportFile) {
+    const r = await exec();
+    return { ...r, readReport: () => r.fullStdout ?? r.stdout };
+  }
+  const reportFile = opts.reportFile;
+  // The path is resolved again after the run: the command itself can turn it into a symlink.
+  const before = await workspaceFileStamp(sb, reportFile);
+  const r = await exec();
+  let text: string | undefined;
+  let error: unknown;
+  try {
+    if (before !== undefined && (await workspaceFileStamp(sb, reportFile)) === before) {
+      throw new Error(`report_file ${reportFile} was not written by this run (stale)`);
+    }
+    text = await readWorkspaceFile(sb, reportFile);
+  } catch (err) {
+    error = err;
+  }
+  return {
+    ...r,
+    readReport: () => {
+      if (text === undefined) throw error;
+      return text;
+    },
+  };
+}
+
+/**
+ * Attach per-case results. A parser was requested, so an exit code of 0 alone is not enough:
+ * a pass without a single passing case is downgraded.
+ */
+function applyParser(opts: TestRunOptions, attempt: Attempt, result: ExtendedTestResult): void {
   if (!opts.parser) return;
   try {
-    const text = opts.reportFile
-      ? await fs.readFile(resolveInWorkspace(sb.spec.workspace, opts.reportFile), "utf8")
-      : r.stdout;
-    const cases = parseResults(opts.parser, text, opts.type);
+    const cases = parseResults(opts.parser, attempt.readReport!(), opts.type);
     result.cases = cases;
+    if (cases.some((c) => c.flaky)) result.flaky = true;
     if (cases.some((c) => c.status === "failed")) {
       result.status = "failed";
       result.failures = cases
@@ -91,13 +131,15 @@ async function applyParser(sb: Sandbox, opts: TestRunOptions, r: RunResult, resu
           message: `${c.name}: ${c.failures?.[0]?.message ?? "failed"}`,
           location: c.failures?.[0]?.location,
         }));
-    } else if (cases.length === 0 && result.status === "passed") {
-      // Exit 0 but nothing parsed: do not claim per-case evidence we do not have.
-      result.parse_error = "parser found no test cases";
+    } else if (cases.length === 0) {
+      if (result.status === "passed") result.parse_error = "parser found no test cases";
+    } else if (result.status === "passed" && !cases.some((c) => c.status === "passed")) {
+      result.status = cases.every((c) => c.status === "not_run") ? "not_run" : "unknown";
     }
   } catch (err) {
     result.parse_error = err instanceof Error ? err.message : String(err);
   }
+  if (result.parse_error && result.status === "passed") result.status = "unknown";
 }
 
 export async function runTest(sb: Sandbox, opts: TestRunOptions): Promise<ExtendedTestResult> {
@@ -113,19 +155,16 @@ export async function runTest(sb: Sandbox, opts: TestRunOptions): Promise<Extend
 
   const runs = Math.max(1, opts.runs ?? 1);
   const mode: RunMode = opts.mode ?? (runs > 1 ? "detect_flake" : "first");
-  const attempts: RunResult[] = [];
+  const attempts: Attempt[] = [];
   record(sb, "test_started", { id, name, type: opts.type, runs, mode });
 
   for (let i = 0; i < runs; i++) {
-    const r = await runCommand(sb, {
-      command: opts.command,
-      timeoutSeconds: opts.timeoutSeconds,
-      cwd: opts.cwd,
-      env: opts.env,
-    });
+    const r = await runAttempt(sb, opts);
     attempts.push(r);
     // "first": stop at the first pass (a deliberate, bounded retry). Earlier failures still mark it flaky.
     if (mode === "first" && r.status === "passed") break;
+    // A policy refusal will not change on a retry.
+    if (r.status === "blocked") break;
   }
 
   const last = attempts[attempts.length - 1]!;
@@ -135,13 +174,14 @@ export async function runTest(sb: Sandbox, opts: TestRunOptions): Promise<Extend
   let status: TestResult["status"];
   if (mode === "first") status = toStatus(last);
   else if (passes === attempts.length) status = "passed";
-  else if (attempts.every((a) => a.status === "timeout")) status = "blocked";
+  else if (attempts.every((a) => toStatus(a) === "blocked")) status = "blocked";
   else status = "failed";
 
   const firstFail = attempts.findIndex((a) => a.status !== "passed");
   const firstPass = attempts.findIndex((a) => a.status === "passed");
   const representative = status === "passed" ? last : (attempts[firstFail] ?? last);
 
+  const refused = representative.status === "blocked";
   const result: ExtendedTestResult = {
     id,
     name,
@@ -151,7 +191,8 @@ export async function runTest(sb: Sandbox, opts: TestRunOptions): Promise<Extend
     stdout: representative.stdout,
     stderr: representative.stderr,
     durationMs: attempts.reduce((s, a) => s + a.durationMs, 0),
-    failures: status === "failed" ? [{ message: failureMessage(representative) }] : undefined,
+    failures: status === "failed" || refused ? [{ message: failureMessage(representative) }] : undefined,
+    ...(refused ? { reason: representative.stderr } : {}),
   };
 
   if (attempts.length > 1 || mode === "detect_flake") {
@@ -178,7 +219,7 @@ export async function runTest(sb: Sandbox, opts: TestRunOptions): Promise<Extend
     }
   }
 
-  await applyParser(sb, opts, representative, result);
+  if (!refused) applyParser(opts, representative, result);
   record(sb, "test_finished", {
     id,
     name,

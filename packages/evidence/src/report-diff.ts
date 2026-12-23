@@ -1,5 +1,6 @@
 // Compare two reports and build baseline keys. Pure: no I/O.
 import { z } from "zod";
+import { groupBy, worstOf } from "./worst.js";
 
 export const CheckSchema = z.object({ name: z.string(), type: z.string(), status: z.string() }).passthrough();
 export const AcRowSchema = z
@@ -73,11 +74,12 @@ export function diffAc(base: ReportLike, head: ReportLike): ReportDiff["ac"] {
   return out;
 }
 
-/** Pure comparison of two reports, keyed by (type, name). */
+/** Pure comparison of two reports, keyed by (type, name). Checks sharing a key count as their worst status. */
 export function diffReports(base: ReportLike, head: ReportLike): ReportDiff {
   const k = (c: { name: string; type: string }) => `${c.type}\u0000${c.name}`;
-  const b = new Map(base.checks.map((c) => [k(c), c]));
-  const h = new Map(head.checks.map((c) => [k(c), c]));
+  const index = (r: ReportLike) => new Map([...groupBy(r.checks, k)].map(([key, g]) => [key, worstOf(g)!]));
+  const b = index(base);
+  const h = index(head);
   const out: ReportDiff = { regressions: [], fixed: [], changed: [], added: [], removed: [], unchanged: 0 };
   for (const [key, hc] of h) {
     const bc = b.get(key);

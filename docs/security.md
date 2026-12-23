@@ -19,24 +19,27 @@ We assume the code and tests the LLM generates MAY be hostile, through misunders
 
 A regex deny list at the entry point of `command_run`, `program_run` and `service_start`. It blocks:
 
-- `rm -rf /`, `mkfs`, `dd of=/dev/…`, fork bombs
+- recursive `rm` in any flag spelling on the home directory or an absolute path outside `/tmp`
+- `mkfs`, `dd of=/dev/…`, fork bombs
 - `shutdown`, `reboot`, `halt`, `poweroff`
 - `curl … | sh`, `wget … | sh`
 - `sudo`, `su -`
-- references to `~/.ssh`, `~/.aws/credentials`, `.env`, and kube/gcloud configs
+- references to `.ssh`, `.aws/credentials`, `.env` files, and kube/gcloud configs, however the home directory is written. Templates and test values (`.env.example`, `.env.test`, …) are allowed.
 
-Regex alone is not enough. This is the outermost layer, not the only one.
+A refused command never starts and is reported as `blocked`.
+
+Pattern matching alone is not enough: a determined program can still build these commands at run time. This is the outermost layer, not the only one.
 
 ### Workspace confinement (`security/filesystem-policy.ts`)
 
 `resolveInWorkspace` is segment-aware, so `/ws/app-evil` is not inside `/ws/app`. It is used by:
 
-- `db_query`, `coverage_report`; the CLI's contract `file_assert` step applies the same check (with symlinks resolved)
+- `db_query`, `coverage_report`; the CLI's contract `file_assert` step applies the same check
 - the `cwd` of `command_run` / `program_run` / `test_run`
 - `report_file` for parsers
 - snapshot names and baseline keys
 
-Absolute paths and `..` escapes are refused. The docker runtime additionally only mounts the workspace.
+Absolute paths, `..` and symlinks that lead outside are refused. `report_file` is checked again after the command ran, because the command can create the link. `db_query` also refuses `ATTACH` and `VACUUM INTO`, which open other files. The docker runtime additionally only mounts the workspace.
 
 ### Environment scrubbing (`security/env-policy.ts`)
 
@@ -56,7 +59,9 @@ Modes:
 
 Where the allowlist is checked:
 
-- in `http_request`, `browser_run` (every `goto`/`base_url`), and the Kafka brokers;
+- in `http_request`, on every redirect hop (credentials are dropped when a redirect changes origin);
+- in `healthcheck` URLs; loopback is always allowed, and redirects are not followed;
+- in `browser_run` (every `goto`/`base_url`), and the Kafka brokers;
 - **at connection level** by a per-sandbox forward proxy. Every command, program and browser in a restricted sandbox gets `HTTP(S)_PROXY` pointing at it. The proxy answers `CONNECT` and absolute-URI requests to non-allowlisted hosts with `403`, without resolving them. Denials go to the timeline, the audit log and `runproof_policy_denials_total{kind="egress"}`.
 
 **Limits:** with the process runtime the proxy is cooperative. A program that ignores proxy env vars and opens raw sockets is not stopped. For hostile code, use the docker runtime with `network: "none"`.
@@ -68,7 +73,7 @@ When the proxy has to be reachable from docker sandboxes on Linux:
 
 ### Production guard
 
-Any URL or host matching `prod`, `production` or `prd` is refused by `http_request`, `browser_run` and the egress proxy. SQLite paths containing `prod` are refused by `db_query`. Only `RUNPROOF_ALLOW_PROD=1` overrides this, and that should be reserved for an intentional, human-authorized workflow.
+Any URL or host matching `prod`, `production` or `prd` is refused by `http_request`, `browser_run` and the egress proxy. SQLite paths containing `prod` (but not `product`) are refused by `db_query`. Only `RUNPROOF_ALLOW_PROD=1` overrides this, and that should be reserved for an intentional, human-authorized workflow.
 
 ### Shell quoting (`security/shell-quote.ts`)
 
@@ -79,7 +84,7 @@ Values that tools interpolate into shell commands are single-quoted, so an env v
 
 ### Resource limits (`runtime/resource-limits.ts`)
 
-Every command runs under a timeout. The docker runtime enforces `--memory`, `--cpus` and `--pids-limit`. The process runtime enforces timeouts.
+Every command runs under a timeout, which kills its whole process group, also inside the container. The docker runtime enforces `--memory`, `--cpus` and `--pids-limit`. The process runtime enforces timeouts.
 
 ### Retry budget
 

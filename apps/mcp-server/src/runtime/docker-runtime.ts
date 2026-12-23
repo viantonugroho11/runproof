@@ -1,8 +1,10 @@
 import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Sandbox } from "./sandbox.js";
 import { toHostPath } from "../config/config.js";
+import { shq } from "../security/shell-quote.js";
 
 const containers = new Map<string, string>(); // sandbox_id -> container name
 
@@ -61,8 +63,10 @@ export function buildRunArgs(sb: Sandbox, opts: DockerRunArgsOptions = {}): stri
     "--read-only",
     "--tmpfs",
     "/tmp:rw,exec,size=512m",
+    // Explicit mode: a tmpfs over an existing directory inherits its mode but belongs to root,
+    // so the image's non-root user could not write here.
     "--tmpfs",
-    "/workspace/.sandbox:rw,size=512m",
+    "/workspace/.sandbox:rw,size=512m,mode=1777",
     "--cap-drop",
     "ALL",
     "--security-opt",
@@ -179,6 +183,33 @@ export function containerCwd(sb: Sandbox, cwd?: string): string {
   return rel ? path.posix.join("/workspace", rel.split(path.sep).join("/")) : "/workspace";
 }
 
+/**
+ * Wrap `command` so it leads its own process group in the container and records the group id in a
+ * pidfile. Killing the local `docker exec` client alone would leave the command running.
+ */
+export function inProcessGroup(id: string, command: string): string {
+  return `exec setsid -w /bin/sh -c 'echo $$ > /tmp/${id}.pid; exec /bin/sh -c "$1"' _ ${shq(command)}`;
+}
+
+/** Signal the whole group started with `inProcessGroup(id, …)`. */
+export function signalInContainer(sb: Sandbox, id: string, signal: "TERM" | "KILL"): Promise<void> {
+  return new Promise((resolve) => {
+    const c = spawn(
+      "docker",
+      [
+        "exec",
+        containerName(sb),
+        "/bin/sh",
+        "-c",
+        `pg="$(cat /tmp/${id}.pid 2>/dev/null)" && { kill -s ${signal} -- "-$pg" 2>/dev/null || kill -s ${signal} "$pg" 2>/dev/null; }; true`,
+      ],
+      { stdio: "ignore" },
+    );
+    c.on("close", () => resolve());
+    c.on("error", () => resolve());
+  });
+}
+
 export function dockerExec(
   sb: Sandbox,
   command: string,
@@ -187,20 +218,25 @@ export function dockerExec(
   cwd?: string,
 ): Promise<DockerExecResult> {
   const name = ensureContainer(sb);
+  const id = `cmd_${randomBytes(4).toString("hex")}`;
   // Pass values through the docker CLI's own environment (`-e KEY` without `=value`)
   // so they do not appear in the host process list.
   const envFlags = Object.keys(env).flatMap((k) => ["-e", k]);
-  const args = ["exec", "-w", containerCwd(sb, cwd), ...envFlags, name, "/bin/sh", "-c", command];
+  const args = ["exec", "-w", containerCwd(sb, cwd), ...envFlags, name, "/bin/sh", "-c", inProcessGroup(id, command)];
   return new Promise((resolve) => {
     const child = spawn("docker", args, { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env } });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d.toString()));
     child.stderr.on("data", (d) => (stderr += d.toString()));
-    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutSeconds * 1000);
-    child.on("close", (code, signal) => {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      void signalInContainer(sb, id, "KILL").then(() => child.kill("SIGKILL"));
+    }, timeoutSeconds * 1000);
+    child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ exitCode: code, stdout, stderr, timedOut: signal === "SIGKILL" });
+      resolve({ exitCode: code, stdout, stderr, timedOut });
     });
     child.on("error", (err) => {
       clearTimeout(timer);

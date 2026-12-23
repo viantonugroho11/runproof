@@ -1,6 +1,7 @@
 // Fail-before / pass-after check: does the head run prove a change against the base run? Pure: no I/O.
 import { z } from "zod";
 import type { TestStatus } from "./test-result.js";
+import { groupBy, worstOf } from "./worst.js";
 
 export const FlipCaseSchema = z
   .object({ id: z.string(), name: z.string(), type: z.string(), status: z.string() })
@@ -80,20 +81,28 @@ export function flipOverall(cases: FlipCase[]): FlipOverall {
 
 const key = (c: { type: string; name: string }) => `${c.type}:${c.name}`;
 
-/** Compares base and head runs. Cases present only in base count as not run on head (unknown). */
+/**
+ * Compares base and head runs. Cases present only in base count as not run on head (unknown).
+ * Cases sharing a key count as their worst status; if head has fewer of them than base, the one
+ * that failed may simply be gone, so a pass there is unknown. A flaky pass is unknown too.
+ */
 export function flipCheck(input: { base: unknown[]; head: unknown[] }): FlipResult {
-  type Row = { name: string; type: string; status: string };
-  const base = new Map((input.base as Row[]).map((c) => [key(c), c]));
-  const head = new Map((input.head as Row[]).map((c) => [key(c), c]));
+  type Row = { name: string; type: string; status: string; flaky?: boolean };
+  const settle = (c: Row): Row => (c.flaky && c.status === "passed" ? { ...c, status: "unknown" } : c);
+  const base = groupBy((input.base as Row[]).map(settle), key);
+  const head = groupBy((input.head as Row[]).map(settle), key);
   const keys = [...new Set([...head.keys(), ...base.keys()])];
   const cases: FlipCase[] = keys.map((k) => {
-    const b = base.get(k);
-    const h = head.get(k);
+    const bs = base.get(k) ?? [];
+    const hs = head.get(k) ?? [];
+    const b = worstOf(bs);
+    const h = worstOf(hs);
+    const verdict = flipVerdict(sideOf(b?.status), sideOf(h?.status));
     return {
       id: k,
       base: b ? b.status : null,
       head: h ? h.status : null,
-      verdict: flipVerdict(sideOf(b?.status), sideOf(h?.status)),
+      verdict: verdict === "proves_change" && hs.length < bs.length ? "unknown" : verdict,
     };
   });
   const summary: Record<FlipVerdict, number> = {
