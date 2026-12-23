@@ -7,6 +7,7 @@ import { checkCommand } from "../security/command-policy.js";
 import { resolveInWorkspace } from "../security/filesystem-policy.js";
 import { sandboxEnv } from "./command-executor.js";
 import { containerCwd, ensureContainer, inProcessGroup, signalInContainer } from "../runtime/docker-runtime.js";
+import { redactSecrets } from "../security/secret-redactor.js";
 import { checkUrl } from "../security/guarded-fetch.js";
 import { record } from "./timeline.js";
 import { metrics } from "../observability/metrics.js";
@@ -40,15 +41,7 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
     metrics.policyDenials.inc({ kind: "command" });
     throw new Error(`command policy denied: ${policy.reason}`);
   }
-  if (opts.healthcheck) {
-    // Loopback is always fine to probe, also with network "none": it is the program we start.
-    const network = isLoopback(opts.healthcheck) ? { mode: "open" as const, allowHosts: [] } : sb.spec.network;
-    const url = checkUrl(opts.healthcheck, { ...sb.spec, network });
-    if (!url.allowed) {
-      metrics.policyDenials.inc({ kind: url.kind ?? "network" });
-      throw new Error(`healthcheck denied: ${url.reason}`);
-    }
-  }
+  if (opts.healthcheck) assertHealthcheckAllowed(sb, opts.healthcheck);
   const id = `proc_${randomBytes(4).toString("hex")}`;
   const cwd = opts.cwd ? resolveInWorkspace(sb.spec.workspace, opts.cwd) : sb.spec.workspace;
   let child: ChildProcess;
@@ -111,7 +104,8 @@ export async function startProcess(sb: Sandbox, opts: StartOptions): Promise<Man
   } else {
     await delay(300);
   }
-  proc.status = proc.child.exitCode === null ? "running" : "exited";
+  // signalCode: a process killed by a signal has no exit code.
+  proc.status = child.exitCode === null && child.signalCode === null ? "running" : "exited";
   return proc;
 }
 
@@ -153,11 +147,27 @@ function signalTree(sb: Sandbox, proc: ManagedProcess, signal: NodeJS.Signals): 
   }
 }
 
+/** Why a program that should keep running is already gone; empty while it runs. */
+export function exitInfo(proc: ManagedProcess): { exit_code?: number | null; stderr?: string } {
+  if (proc.status !== "exited") return {};
+  return { exit_code: proc.child.exitCode, stderr: redactSecrets(proc.stderr).output.slice(-2000) };
+}
+
 function isLoopback(url: string): boolean {
   return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 }
 
-async function waitHealthy(url: string, timeoutSec: number): Promise<boolean> {
+/** Throws when the sandbox policy forbids probing `url`. */
+export function assertHealthcheckAllowed(sb: Sandbox, url: string): void {
+  // Loopback is always fine to probe, also with network "none": it is the program we start.
+  const network = isLoopback(url) ? { mode: "open" as const, allowHosts: [] } : sb.spec.network;
+  const decision = checkUrl(url, { ...sb.spec, network });
+  if (decision.allowed) return;
+  metrics.policyDenials.inc({ kind: decision.kind ?? "network" });
+  throw new Error(`healthcheck denied: ${decision.reason}`);
+}
+
+export async function waitHealthy(url: string, timeoutSec: number): Promise<boolean> {
   const deadline = Date.now() + timeoutSec * 1000;
   while (Date.now() < deadline) {
     try {

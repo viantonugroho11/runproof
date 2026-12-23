@@ -89,6 +89,12 @@ function mkResult(
   } as ReportResult;
 }
 
+interface StartOutcome {
+  status: string;
+  exit_code?: number | null;
+  stderr?: string;
+}
+
 export interface ContractRunOptions {
   /** Override the contract's workspace (absolute). */
   workspace?: string;
@@ -191,6 +197,14 @@ export async function runContract(
   const finalReport = buildReport({ results, evidence, timeline, notes: contract.name, ticket, ac });
   await exec.call("sandbox_destroy", { sandbox_id: sid }).catch(() => undefined);
   return { ...finalReport, contract: contract.name, sandbox_id: sid, artifacts_dir: sb.artifacts_dir };
+
+  /** A start that worked asserts nothing; one that did not is never silent. */
+  function checkStarted(step: Step, name: string, r: StartOutcome): void {
+    if (r.status === "running" || r.status === "passed") return;
+    const code = r.exit_code != null ? ` (exit ${r.exit_code})` : "";
+    const message = `did not start: ${r.status}${code}\n${(r.stderr ?? "").split("\n").slice(-10).join("\n")}`.trim();
+    results.push(mkResult(step, "custom", name, r.status === "blocked" ? "blocked" : false, [message]));
+  }
 
   async function executeStep(step: Step, i: number): Promise<void> {
     const label = `step ${i + 1}`;
@@ -342,7 +356,7 @@ export async function runContract(
       case "service_start": {
         const name = step.service ?? step.name;
         if (!name) throw new Error(`${label}: service_start needs service or name`);
-        const r = await exec.call("service_start", {
+        const r = await exec.call<StartOutcome>("service_start", {
           sandbox_id: sid,
           name,
           kind: step.type,
@@ -358,6 +372,7 @@ export async function runContract(
         startedServices.push(name);
         ev("service_start", r);
         if (step.id) saved[step.id] = r;
+        if (step.type !== "process" || !step.healthcheck) checkStarted(step, `start service ${name}`, r);
         return;
       }
       case "service_stop": {
@@ -367,7 +382,7 @@ export async function runContract(
         return;
       }
       case "program_start": {
-        const p = await exec.call<{ process_id: string }>("program_run", {
+        const p = await exec.call<StartOutcome & { process_id: string }>("program_run", {
           sandbox_id: sid,
           command: step.command,
           port: step.port,
@@ -379,6 +394,8 @@ export async function runContract(
         startedProcs.push(p.process_id);
         ev("program_start", p);
         if (step.id) saved[step.id] = p;
+        // A healthcheck that passed is better evidence than the pid: the program may daemonize.
+        if (!step.healthcheck) checkStarted(step, `start ${step.command.slice(0, 80)}`, p);
         return;
       }
       case "program_stop": {

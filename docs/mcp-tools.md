@@ -99,7 +99,7 @@ The loader rejects a `covers` entry naming an undeclared AC, duplicate AC ids, a
 
 Step kinds:
 
-`command` (`expect_exit`; without it a non-zero exit still fails, and a success adds no check), `test`, `http` (`expect.status/json_path/body_contains/headers/max_duration_ms`), `assert`, `snapshot`, `file_assert`, `service_start`, `service_stop`, `program_start`, `program_stop` (`ref`), `browser`, `log_search` (`expect_matches`), `wait`.
+`command` (`expect_exit`; without it a non-zero exit still fails, and a success adds no check), `test`, `http` (`expect.status/json_path/body_contains/headers/max_duration_ms`), `assert`, `snapshot`, `file_assert`, `service_start` and `program_start` (fail when nothing is running afterwards), `service_stop`, `program_stop` (`ref`), `browser`, `log_search` (`expect_matches`), `wait`.
 
 Placeholders:
 

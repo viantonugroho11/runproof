@@ -27,6 +27,9 @@ Some runs that used to report `passed` will now report `failed` or `partially_ve
 - Value assertions without `expected` fail instead of matching a missing value.
 - `flip`, `report-diff` and AC refs use the worst status when several cases share a name.
 - The TAP parser keeps cases whose name contains `#`; the JUnit parser handles a raw `>` in attributes.
+- A contract fails when `service_start` or `program_start` does not start: a failed `docker run` or `docker compose up`, or a program that exits right away. It used to be silent.
+- `service_start` waits for `healthcheck` with `kind: docker` and `kind: compose` too. It was accepted and ignored.
+- `report_file` and `coverage_report` work with files under `.sandbox/` in docker sandboxes, where that directory exists only inside the container.
 - CI runs the `@runproof/evidence` tests.
 
 ### Renamed (breaking)

@@ -1,9 +1,8 @@
-import fs from "node:fs/promises";
 import type { Sandbox } from "../runtime/sandbox.js";
 import { runCommand, type RunResult } from "./command-executor.js";
 import type { TestResult, TestType } from "@runproof/evidence";
 import { parseResults, type ParserName } from "@runproof/evidence";
-import { resolveInWorkspace } from "../security/filesystem-policy.js";
+import { readWorkspaceFile, workspaceFileStamp } from "../runtime/workspace-files.js";
 import { record } from "./timeline.js";
 import { metrics } from "../observability/metrics.js";
 import { randomBytes } from "node:crypto";
@@ -75,12 +74,6 @@ function toStatus(r: RunResult): TestResult["status"] {
   return r.status === "passed" ? "passed" : r.status === "failed" ? "failed" : "blocked";
 }
 
-/** Identity of a report file at one moment; undefined when it does not exist. */
-async function fileStamp(file: string): Promise<string | undefined> {
-  const st = await fs.stat(file, { bigint: true }).catch(() => undefined);
-  return st && `${st.ino}:${st.size}:${st.mtimeNs}`;
-}
-
 interface Attempt extends RunResult {
   /** What the parser reads: the report file this attempt wrote, or its stdout. */
   readReport?: () => string;
@@ -98,23 +91,16 @@ async function runAttempt(sb: Sandbox, opts: TestRunOptions): Promise<Attempt> {
     return { ...r, readReport: () => r.fullStdout ?? r.stdout };
   }
   const reportFile = opts.reportFile;
-  // Resolved before and after: the command itself can turn the path into a symlink.
-  const locate = () => resolveInWorkspace(sb.spec.workspace, reportFile);
-  let before: string | undefined;
-  try {
-    before = await fileStamp(locate());
-  } catch {
-    /* reported after the run */
-  }
+  // The path is resolved again after the run: the command itself can turn it into a symlink.
+  const before = await workspaceFileStamp(sb, reportFile);
   const r = await exec();
   let text: string | undefined;
   let error: unknown;
   try {
-    const file = locate();
-    if (before !== undefined && (await fileStamp(file)) === before) {
+    if (before !== undefined && (await workspaceFileStamp(sb, reportFile)) === before) {
       throw new Error(`report_file ${reportFile} was not written by this run (stale)`);
     }
-    text = await fs.readFile(file, "utf8");
+    text = await readWorkspaceFile(sb, reportFile);
   } catch (err) {
     error = err;
   }

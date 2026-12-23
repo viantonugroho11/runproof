@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getSandbox } from "../runtime/sandbox.js";
-import { startProcess, stopProcess } from "../execution/process-manager.js";
+import { exitInfo, startProcess, stopProcess } from "../execution/process-manager.js";
 
 export const ProgramRunInputSchema = z.object({
   sandbox_id: z.string(),
@@ -28,6 +28,7 @@ export async function programRun(input: ProgramRunInput) {
     process_id: proc.id,
     pid: proc.pid,
     status: proc.status,
+    ...exitInfo(proc),
     port: proc.port,
     healthcheck: proc.healthcheck,
   };
