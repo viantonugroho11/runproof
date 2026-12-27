@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Security
+
+- Clear every `pnpm audit --prod` finding. pnpm overrides raise `hono`, `@hono/node-server`, `qs`, `fast-uri` and `ip-address` to patched versions; Dependabot could not update these transitive packages.
+- Development only: vite `^6.4.6` everywhere, including under VitePress, which pulled in the vulnerable vite 5 and esbuild 0.21. Also patches `source-map-js`, `semver` and `@vitest/mocker`.
+
 ## [0.5.0] — 2026-12-27
 
 The project is now **runproof**, the MCP server only executes, and a run passes only with evidence. This release has breaking changes: read Renamed, Removed and Security before upgrading, because some runs that used to pass will not.
