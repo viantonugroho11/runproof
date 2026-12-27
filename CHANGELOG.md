@@ -4,6 +4,26 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
+The project is now **runproof**, the MCP server only executes, and a run passes only with evidence. This release has breaking changes: read Renamed, Removed and Security before upgrading, because some runs that used to pass will not.
+
+### Renamed (breaking)
+
+- The project is now **runproof** (was ai-self-test). Update anything that used the old names:
+  - npm scope `@ai-self-test/*` → `@runproof/*`; CLI binary `ai-self-test` → `runproof`.
+  - MCP server name `ai-self-test` → `runproof`. Re-run `runproof install-config <client>` so the client config uses the new key.
+  - Env vars `AI_SELF_TEST_*` and `AIST_*` → `RUNPROOF_*`. Old names are no longer read.
+  - Prometheus metrics `aist_*` → `runproof_*`; sandbox image `aist-sandbox` → `runproof-sandbox`.
+  - The PR comment marker is now `<!-- runproof -->`, so the Action posts a fresh comment instead of updating one left by an older version.
+
+### Removed (breaking)
+
+- The MCP server only executes now. Ten logic-only tools are removed: `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run`. `assert` keeps only `snapshot_matches` / `snapshot_update`; value kinds moved to `scripts/evidence assert`. The server has 21 tools. Replacements: [docs/mcp-tools.md#removed-tools](docs/mcp-tools.md#removed-tools). Steps 5–6 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md), done ahead of 1.0.
+- `AI_SELF_TEST_LEGACY_TOOLS` (added in this release cycle) is gone with the tools it hid.
+- `ai-self-test detect` (it printed `project_detect`). Use `test_discover`, or read the manifests.
+- `@ai-self-test/mcp-server` no longer exports `report`, `runContract*`, `ContractSchema`, `fileAssert`, `assertTool` and the other removed tools. It exports `assertSnapshot`.
+
 ### Security
 
 - `http_request` applies the allowlist and the production guard to every redirect hop. An allowed host could redirect it anywhere. `Authorization` and `Cookie` are dropped when the origin changes.
@@ -13,6 +33,8 @@ All notable changes to this project are documented here. Format loosely follows 
 - Command timeouts kill the whole process tree, also inside docker sandboxes. Before, a child process could hold the call open past its timeout and keep running.
 - The command policy catches other spellings of `rm -rf /`, and `.env` or SSH key references anywhere in the command. This also refuses `node --env-file=.env …`; `.env.test` and `.env.example` are allowed.
 - **Changed status:** a command refused by policy is `blocked`, as documented, instead of `failed`.
+- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, including zod GHSA-mrhx-c7xc-m3w5.
+- Upgrade zod 3 → `^4.6.7` (GHSA-mrhx-c7xc-m3w5 has no 3.x fix). MCP tool input schemas are now generated with zod's own `z.toJSONSchema` (draft-07, input side), which replaces the hand-written converter that read zod 3 internals. Object-typed config defaults use `.prefault({})`, so nested field defaults still apply.
 
 ### Fixed: runs that passed without evidence
 
@@ -33,48 +55,28 @@ Some runs that used to report `passed` will now report `failed` or `partially_ve
 - Commands in docker sandboxes can write to `.sandbox/`; the image's non-root user got `Permission denied`.
 - CI runs the `@runproof/evidence` tests.
 
-### Renamed (breaking)
+### Added
 
-- The project is now **runproof** (was ai-self-test). Update anything that used the old names:
-  - npm scope `@ai-self-test/*` → `@runproof/*`; CLI binary `ai-self-test` → `runproof`.
-  - MCP server name `ai-self-test` → `runproof`. Re-run `runproof install-config <client>` so the client config uses the new key.
-  - Env vars `AI_SELF_TEST_*` and `AIST_*` → `RUNPROOF_*`. Old names are no longer read.
-  - Prometheus metrics `aist_*` → `runproof_*`; sandbox image `aist-sandbox` → `runproof-sandbox`.
-  - The PR comment marker is now `<!-- runproof -->`, so the Action posts a fresh comment instead of updating one left by an older version.
-
-### Removed (breaking)
-
-- The MCP server only executes now. Ten logic-only tools are removed: `report`, `report_diff`, `baseline_save`, `ac_extract`, `ticket_detect`, `scope_from_changes`, `project_detect`, `file_assert`, `semantic_evaluate`, `contract_run`. `assert` keeps only `snapshot_matches` / `snapshot_update`; value kinds moved to `scripts/evidence assert`. The server has 21 tools. Replacements: [docs/mcp-tools.md#removed-tools](docs/mcp-tools.md#removed-tools). Steps 5–6 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md), done ahead of 1.0.
-- `AI_SELF_TEST_LEGACY_TOOLS` (added in this release cycle) is gone with the tools it hid.
-- `ai-self-test detect` (it printed `project_detect`). Use `test_discover`, or read the manifests.
-- `@ai-self-test/mcp-server` no longer exports `report`, `runContract*`, `ContractSchema`, `fileAssert`, `assertTool` and the other removed tools. It exports `assertSnapshot`.
+- `runproof evidence <command>`: Skill-side evidence scripts built on `@runproof/evidence`. The commands are `extract-ac`, `detect-ticket`, `scope`, `parse-results`, `assert`, `report`, `report-diff` and `baseline-key`. Each one reads JSON or raw output from `--in` or stdin and writes JSON to stdout. Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `skills/self-test/scripts/evidence` is a shim that calls the CLI from `PATH`, or from the checkout the skill was installed from. Step 2 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+- `runproof evidence flip` checks that a test failed before the change and passes after it, so a test that never could fail is not counted as proof.
 
 ### Changed (CLI)
 
-- `ai-self-test run` starts the MCP server as a child process and executes every contract step through MCP tool calls; verdicts come from `@ai-self-test/evidence`. Contracts therefore get exactly the server's policies and schema validation. The contract schema and runner moved to `apps/cli/src/contract/`.
-- The CLI imports nothing from the server except its config loader, now a public subpath export: `@ai-self-test/mcp-server/config`.
+- `runproof run` starts the MCP server as a child process and executes every contract step through MCP tool calls; verdicts come from `@runproof/evidence`. Contracts therefore get exactly the server's policies and schema validation. The contract schema and runner moved to `apps/cli/src/contract/`.
+- The CLI imports nothing from the server except its config loader, now a public subpath export: `@runproof/mcp-server/config`.
 - Contract `env` values may be numbers (e.g. `${vars.port}`); the runner turns them into strings before calling a tool.
 - The contract `file_assert` step is checked by the CLI, confined to the workspace with symlinks resolved.
-- `BrowserStepSchema` moved to `@ai-self-test/evidence`, shared by `browser_run` and the contract schema.
+- `BrowserStepSchema` moved to `@runproof/evidence`, shared by `browser_run` and the contract schema.
 
 ### Changed (Skill)
 
 - The self-test Skill no longer calls the deprecated tools. `SKILL.md`, the 9 workflows, the playbooks, references and checklists now split the work in two. MCP executor tools run things. `scripts/evidence` interprets the results: assert, report, report-diff, extract-ac, detect-ticket and scope. Step 4 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
 - Workflows gain a `script:` step type (`script: evidence <command>`, with `args` sent as JSON on stdin) beside `tool:`.
-- `ai-self-test evidence report-diff --base <file> --head <file>` reads saved reports directly, including the `{ report, ... }` files written by the old `baseline_save` tool.
-
-### Added
-
-- `ai-self-test evidence <command>`: Skill-side evidence scripts built on `@ai-self-test/evidence`. The commands are `extract-ac`, `detect-ticket`, `scope`, `parse-results`, `assert`, `report`, `report-diff` and `baseline-key`. Each one reads JSON or raw output from `--in` or stdin and writes JSON to stdout. Exit codes: `0` ok, `1` the verdict failed, `2` bad input. `skills/self-test/scripts/evidence` is a shim that calls the CLI from `PATH`, or from the checkout the skill was installed from. Step 2 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
-
-### Security
-
-- Bump `@modelcontextprotocol/sdk` to `^1.32.2` and `undici` to `^6.29.2`. Pin the transitive `cross-spawn` to `^7.1.0` and `body-parser` to `^2.4.0` through pnpm overrides. This clears the high and critical `pnpm audit --prod` findings, including zod GHSA-mrhx-c7xc-m3w5.
-- Upgrade zod 3 → `^4.6.7` (GHSA-mrhx-c7xc-m3w5 has no 3.x fix). MCP tool input schemas are now generated with zod's own `z.toJSONSchema` (draft-07, input side), which replaces the hand-written converter that read zod 3 internals. Object-typed config defaults use `.prefault({})`, so nested field defaults still apply.
+- `runproof evidence report-diff --base <file> --head <file>` reads saved reports directly, including the `{ report, ... }` files written by the old `baseline_save` tool.
 
 ### Changed
 
-- Pure evidence logic now lives in a new workspace package, `@ai-self-test/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping, report diff and final report composition (`buildReport`; the `report` tool now only adds the sandbox timeline). The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
+- Pure evidence logic now lives in a new workspace package, `@runproof/evidence` (`packages/evidence`): result parsers, assertions, unified diff, AC matrix, AC extraction, ticket key ranking, test scoping, report diff and final report composition (`buildReport`; the `report` tool now only adds the sandbox timeline). The MCP server imports it. Tool names, schemas and behaviour are unchanged. This is step 1 of [docs/rfc-thin-mcp.md](docs/rfc-thin-mcp.md).
 - Root `pnpm build` builds `packages/*` before `apps/*`. CI, the GitHub Action and the MCP server Dockerfile use it.
 
 ## [0.4.0] — 2026-09-29

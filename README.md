@@ -183,7 +183,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: viantonugroho11/runproof@v0.4.0
+      - uses: viantonugroho11/runproof@v0.5.0
         with:
           contract: self-test.yaml
           comment-on-pr: "true"
