@@ -1,6 +1,6 @@
 {
   "name": "@runproof/evidence",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Pure, deterministic evidence logic: assertions, result parsing, AC extraction and matrix, ticket ranking, test scoping, report diff. No process, network or sandbox I/O.",
